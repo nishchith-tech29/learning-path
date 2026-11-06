@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Machine Learning Fundamentals: Comprehensive Notes</title>
+    
+    <!-- MathJax for rendering equations -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-primary: #333333;
+            --text-secondary: #555555;
+            --primary-blue: #0056b3;
+            --light-blue: #e6f2ff;
+            --primary-orange: #d35400;
+            --light-orange: #fdf3e9;
+            --primary-green: #27ae60;
+            --light-green: #eafaf1;
+            --border-color: #e0e0e0;
+            --code-bg: #2d2d2d;
+            --code-text: #f8f8f2;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: 0 auto;
+        }
+
+        /* Header Styling */
+        .lecture-header {
+            background-color: var(--primary-blue);
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .lecture-header h1 {
+            margin: 0 0 10px 0;
+            font-size: 2.2em;
+        }
+        .lecture-header p {
+            margin: 5px 0;
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        .meta-tags span {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+
+        /* Table of Contents */
+        .toc {
+            background-color: var(--card-bg);
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 24px;
+            border-left: 4px solid var(--primary-blue);
+        }
+        .toc h2 {
+            margin-top: 0;
+            color: var(--primary-blue);
+            font-size: 1.4em;
+        }
+        .toc ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+        .toc li {
+            margin-bottom: 8px;
+        }
+        .toc a {
+            text-decoration: none;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        .toc a:hover {
+            color: var(--primary-blue);
+            text-decoration: underline;
+        }
+        .toc .sub-toc {
+            padding-left: 20px;
+            margin-top: 5px;
+            font-size: 0.95em;
+        }
+
+        /* Section Cards */
+        .content-section {
+            background-color: var(--card-bg);
+            padding: 32px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 24px;
+        }
+        .content-section h2 {
+            color: var(--primary-blue);
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 8px;
+            margin-top: 0;
+        }
+        .content-section h3 {
+            color: #2c3e50;
+            margin-top: 24px;
+        }
+        
+        /* Typography Elements */
+        ul {
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        strong {
+            color: #2c3e50;
+        }
+        .timestamp {
+            display: inline-block;
+            background: #e9ecef;
+            color: #555;
+            font-size: 0.75em;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-left: 10px;
+            vertical-align: middle;
+            font-family: monospace;
+        }
+
+        /* Visual Learning Components */
+        .box {
+            padding: 16px 20px;
+            border-radius: 6px;
+            margin: 20px 0;
+            border-left: 4px solid;
+        }
+        .box-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+        .def-box {
+            background-color: var(--light-blue);
+            border-color: var(--primary-blue);
+        }
+        .def-box .box-title { color: var(--primary-blue); }
+        
+        .example-box {
+            background-color: #f9f9f9;
+            border-color: #7f8c8d;
+        }
+        .example-box .box-title { color: #34495e; }
+        
+        .takeaway-box {
+            background-color: var(--light-green);
+            border-color: var(--primary-green);
+        }
+        .takeaway-box .box-title { color: var(--primary-green); }
+        
+        .warning-box {
+            background-color: var(--light-orange);
+            border-color: var(--primary-orange);
+        }
+        .warning-box .box-title { color: var(--primary-orange); }
+
+        /* Tables */
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 0.95em;
+        }
+        .comparison-table th, .comparison-table td {
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            text-align: left;
+        }
+        .comparison-table th {
+            background-color: #f1f3f5;
+            color: var(--primary-blue);
+            font-weight: 600;
+        }
+        .comparison-table tr:nth-child(even) {
+            background-color: #fafbfc;
+        }
+
+        /* Process Diagram (CSS based) */
+        .process-flow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 20px 0;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+        .process-step {
+            background: white;
+            border: 2px solid var(--primary-blue);
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            text-align: center;
+            margin: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .process-arrow {
+            color: var(--primary-blue);
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        /* Checklist */
+        .checklist {
+            list-style: none;
+            padding-left: 0;
+        }
+        .checklist li {
+            position: relative;
+            padding-left: 30px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        .checklist li::before {
+            content: '☑';
+            position: absolute;
+            left: 0;
+            color: var(--primary-green);
+            font-size: 1.2em;
+            line-height: 1;
+        }
+
+        @media print {
+            body { background-color: white; }
+            .content-section, .lecture-header, .toc { box-shadow: none; border: 1px solid #ccc; }
+            .lecture-header { color: black; background: #f8f9fa; }
+        }
+        @media (max-width: 768px) {
+            .process-flow { flex-direction: column; }
+            .process-arrow { transform: rotate(90deg); margin: 5px 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <!-- Professional Lecture Header -->
+    <header class="lecture-header">
+        <h1>Machine Learning Fundamentals</h1>
+        <p><strong>Instructor:</strong> CampusX</p>
+        <p><strong>Series:</strong> 100 Days of Machine Learning (Days 1, 2, and 3)</p>
+        <p><strong>Subtitle:</strong> Core Definitions, The AI-ML-DL Hierarchy, and Types of Machine Learning based on Supervision</p>
+        <div class="meta-tags">
+            <span>Duration: ~63 Minutes Total</span>
+            <span>Subject: Artificial Intelligence / Computer Science</span>
+        </div>
+    </header>
+
+    <!-- Clickable Table of Contents -->
+    <nav class="toc">
+        <h2>Table of Contents</h2>
+        <ul>
+            <li><a href="#section-1">1. What is Machine Learning?</a>
+                <ul class="sub-toc">
+                    <li><a href="#conventional-vs-ml">Conventional Programming vs. Machine Learning</a></li>
+                    <li><a href="#when-is-ml-useful">When is Machine Learning Useful?</a></li>
+                    <li><a href="#history-and-rise">The History and Recent Rise of ML</a></li>
+                </ul>
+            </li>
+            <li><a href="#section-2">2. The Hierarchy: AI vs. ML vs. DL</a>
+                <ul class="sub-toc">
+                    <li><a href="#artificial-intelligence">Artificial Intelligence & Symbolic AI</a></li>
+                    <li><a href="#machine-learning-subset">Machine Learning as a Subset</a></li>
+                    <li><a href="#deep-learning">Deep Learning and Feature Extraction</a></li>
+                </ul>
+            </li>
+            <li><a href="#section-3">3. Types of Machine Learning</a>
+                <ul class="sub-toc">
+                    <li><a href="#supervised-learning">3.1 Supervised Learning (Regression & Classification)</a></li>
+                    <li><a href="#unsupervised-learning">3.2 Unsupervised Learning (Clustering, PCA, Anomaly, Association)</a></li>
+                    <li><a href="#semi-supervised">3.3 Semi-Supervised Learning</a></li>
+                    <li><a href="#reinforcement-learning">3.4 Reinforcement Learning (RL)</a></li>
+                </ul>
+            </li>
+            <li><a href="#section-4">4. Practice & Interview Questions</a></li>
+            <li><a href="#section-5">5. Quick Revision & Cheat Sheet</a></li>
+            <li><a href="#section-6">6. Coverage Checklist</a></li>
+        </ul>
+    </nav>
+
+    <!-- SECTION 1 -->
+    <section id="section-1" class="content-section">
+        <h2>1. What is Machine Learning? <span class="timestamp">[00:05:00]</span></h2>
+        
+        <div class="def-box box">
+            <div class="box-title">Definition</div>
+            <p>According to Arthur Samuel, Machine Learning is a field of computer science that uses statistical techniques to give computer systems the <strong>ability to learn from data without being explicitly programmed.</strong></p>
+        </div>
+
+        <h3 id="conventional-vs-ml">Conventional Programming vs. Machine Learning</h3>
+        <ul>
+            <li><strong>Conventional Programming:</strong> You write explicit logic (rules) for every scenario. You feed the rules and the input data into the computer, and the computer generates an output.
+                <ul>
+                    <li><em>Example:</em> Writing a code to add exactly two numbers. If a user inputs three or more numbers, the program breaks because it was explicitly hardcoded for two parameters.</li>
+                </ul>
+            </li>
+            <li><strong>Machine Learning:</strong> You do not write explicit rules. Instead, you feed historical <strong>input data</strong> and its corresponding <strong>output data</strong> into the algorithm. The system automatically discovers the mathematical logic or patterns linking them.
+                <ul>
+                    <li><em>Example:</em> Providing a system with thousands of mathematical equations and their sums. The ML model observes the pattern (addition) and can then apply it to predict the output for entirely new, unseen combinations of numbers.</li>
+                </ul>
+            </li>
+        </ul>
+
+        <h3 id="when-is-ml-useful">When is Machine Learning Strictly Superior?</h3>
+        <p>Machine Learning is required in three primary scenarios where conventional software engineering fails:</p>
+        <ol>
+            <li><strong>When Rules Change Dynamically:</strong> Consider building an Email Spam Classifier. 
+                <ul>
+                    <li>In a standard program, you might write a rule: <em>"If the email contains the word 'discount' more than 3 times, mark as spam."</em></li>
+                    <li>Spammers will quickly realize this and change their wording (e.g., using "d1scount"). A programmer would have to constantly rewrite and update the code manually.</li>
+                    <li>An ML system automatically learns these new patterns as the data updates, without requiring manual logic rewrites.</li>
+                </ul>
+            </li>
+            <li><strong>When Rules are Too Complex (Fuzzy Logic):</strong> 
+                <ul>
+                    <li>Try writing an explicit program to detect if an image contains a dog. Dogs come in thousands of variations, sizes, colors, and lighting conditions.</li>
+                    <li>You cannot manually code mathematical rules for every pixel configuration representing a dog. ML solves this by looking at thousands of examples and learning the underlying representations, much like a human toddler learns.</li>
+                </ul>
+            </li>
+            <li><strong>Data Mining (Finding Hidden Patterns):</strong> 
+                <ul>
+                    <li>When dealing with massive datasets, humans cannot visualize or perceive hidden connections simply by looking at graphs. ML algorithms can extract hidden structural insights from historical data.</li>
+                </ul>
+            </li>
+        </ol>
+
+        <h3 id="history-and-rise">The History and Recent Rise of ML</h3>
+        <p>The mathematical theory behind Machine Learning has existed since the 1950s and 60s. However, it only became an industry standard after 2010.</p>
+        
+        <div class="example-box box">
+            <div class="box-title">Analogy: The Nawazuddin Siddiqui Effect</div>
+            <p>The instructor compares ML to actor Nawazuddin Siddiqui. He was in the acting industry for 30-40 years playing minor roles, but only became a massive star recently because the audience's taste shifted towards content-driven cinema. Similarly, the "audience" (the tech ecosystem) for ML finally matured around 2010, unlocking its true potential.</p>
+        </div>
+
+        <p>Two major technological shifts caused this sudden boom:</p>
+        <ul>
+            <li><strong>Explosion of Data:</strong> ML algorithms are data-hungry. The advent of the internet, social media, and smartphones meant humans began generating unprecedented amounts of digital data (more data was generated in 2016 alone than in the entire history of humanity up to 2015).</li>
+            <li><strong>Hardware Evolution:</strong> Training ML algorithms requires heavy computation. The modern availability of cheap RAM and powerful GPUs (Graphical Processing Units) made executing complex ML math economically and physically viable.</li>
+        </ul>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section id="section-2" class="content-section">
+        <h2>2. The Hierarchy: AI vs. ML vs. DL <span class="timestamp">[00:00:30]</span></h2>
+        
+        <p>In technical discussions, AI, ML, and DL are often incorrectly used interchangeably. They actually form a concentric hierarchy: <strong>AI is the largest circle, ML is a subset inside AI, and DL is a subset inside ML.</strong></p>
+
+        <h3 id="artificial-intelligence">Artificial Intelligence (AI)</h3>
+        <ul>
+            <li><strong>Goal:</strong> Imparting human-like intelligence to machines.</li>
+            <li><strong>Complexity:</strong> True human intelligence is highly complex, encompassing logic, puzzle-solving, creativity, imagination, and emotional intelligence. Currently, we only have "Narrow AI" (good at specific tasks), not Artificial General Intelligence (AGI).</li>
+            <li><strong>Symbolic AI (Expert Systems):</strong> Popular in the 1950s-1980s. These were early AI systems built by extracting knowledge from human experts and writing a massive database of explicit "If-Then" rules.
+                <ul>
+                    <li><em>Success:</em> Worked well for strictly logical problems like Chess.</li>
+                    <li><em>Failure:</em> Failed miserably at "fuzzy logic" tasks like voice recognition or computer vision because human experts cannot articulate the explicit mathematical rules of how they recognize a voice.</li>
+                </ul>
+            </li>
+        </ul>
+
+        <h3 id="machine-learning-subset">Machine Learning (ML)</h3>
+        <ul>
+            <li><strong>Role:</strong> ML is the subset of AI that emerged to solve the failures of Symbolic AI. Instead of using hardcoded Expert Systems, ML utilizes statistical techniques to let machines discover the rules independently by looking at data.</li>
+        </ul>
+
+        <h3 id="deep-learning">Deep Learning (DL)</h3>
+        <p>Deep Learning is a specialized subset of ML that gained immense popularity post-2008. While conceptually inspired by biological brain structure (using "neurons" and "perceptrons"), its underlying engine is purely mathematical.</p>
+
+        <div class="takeaway-box box">
+            <div class="box-title">The Key Difference: Feature Extraction <span class="timestamp">[00:10:30]</span></div>
+            <p><strong>In Machine Learning:</strong> The programmer must manually perform <em>Feature Engineering</em>. If building a dog classifier, a human must explicitly define features for the algorithm to measure (e.g., ear shape, snout length, tail curvature). This is difficult when you don't know which features matter most.</p>
+            <p><strong>In Deep Learning:</strong> The neural network performs <em>Automatic Feature Extraction</em>. By passing raw data through multiple hidden layers, the network automatically learns which features are important (e.g., Layer 1 detects edges, Layer 2 forms shapes, Layer 3 identifies a dog) without human intervention.</p>
+        </div>
+
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>Characteristic</th>
+                    <th>Machine Learning (Traditional)</th>
+                    <th>Deep Learning</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Feature Extraction</strong></td>
+                    <td>Manual (Requires domain expertise)</td>
+                    <td>Automatic (Extracted via hidden layers)</td>
+                </tr>
+                <tr>
+                    <td><strong>Data Requirements</strong></td>
+                    <td>Works well on small to medium datasets.</td>
+                    <td>Requires massive amounts of data to be accurate.</td>
+                </tr>
+                <tr>
+                    <td><strong>Performance Scaling</strong></td>
+                    <td>Plateaus; adding more data eventually stops improving accuracy.</td>
+                    <td>Scales effectively; accuracy improves continuously with more data.</td>
+                </tr>
+                <tr>
+                    <td><strong>Ideal Data Types</strong></td>
+                    <td>Tabular/Structured data (e.g., banking logs, CSV files).</td>
+                    <td>Unstructured data (e.g., Images, Video, Audio, Raw Text).</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="warning-box box">
+            <div class="box-title">Important Limitation</div>
+            <p>Do not use Deep Learning for everything. If your dataset is small, or if you are working with structured business data (like insurance or banking records), traditional Machine Learning algorithms will often outperform Deep Learning models and train much faster.</p>
+        </div>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section id="section-3" class="content-section">
+        <h2>3. Types of Machine Learning <span class="timestamp">[00:01:40]</span></h2>
+        <p>Machine Learning algorithms are primarily categorized based on the <strong>amount of supervision needed</strong> during training. There are four main categories.</p>
+
+        <h3 id="supervised-learning">3.1 Supervised Learning</h3>
+        <ul>
+            <li><strong>Definition:</strong> The algorithm is trained on labeled data. The dataset contains both the <strong>Inputs</strong> and the <strong>Outputs (Labels)</strong>.</li>
+            <li><strong>Purpose:</strong> To understand the mathematical relationship between the input and output, so the model can predict the output for new, unseen inputs.</li>
+            <li><strong>Example:</strong> A dataset containing student IQ and CGPA (Inputs) and whether they got placed or not (Output).</li>
+        </ul>
+        <p>Supervised Learning is further divided into two types based on the data type of the output column:</p>
+        
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Output Data Type</th>
+                    <th>Example Task</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Regression</strong></td>
+                    <td>Numerical / Continuous</td>
+                    <td>Predicting a student's salary package (e.g., 4.5 LPA, 6.0 LPA), predicting house prices, or age.</td>
+                </tr>
+                <tr>
+                    <td><strong>Classification</strong></td>
+                    <td>Categorical / Discrete</td>
+                    <td>Predicting if a student gets placed (Yes/No), identifying if an email is Spam (Spam/Not Spam).</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3 id="unsupervised-learning">3.2 Unsupervised Learning</h3>
+        <ul>
+            <li><strong>Definition:</strong> The algorithm is trained on unlabeled data. The dataset contains <strong>only Inputs</strong>, with no corresponding outputs or target variables.</li>
+            <li><strong>Purpose:</strong> Since there is no output to predict, the algorithm's job is to discover hidden structures, patterns, or groupings within the input data alone.</li>
+        </ul>
+        <p>There are four primary techniques under Unsupervised Learning:</p>
+
+        <ol>
+            <li><strong>Clustering:</strong> Grouping data points based on mathematical similarities. 
+                <ul>
+                    <li><em>Application:</em> Customer segmentation for an e-commerce site. Grouping students who have high CGPA/low IQ vs low CGPA/high IQ to tailor educational approaches.</li>
+                </ul>
+            </li>
+            <li><strong>Dimensionality Reduction:</strong> Reducing the number of input columns (features) while preserving the essential information.
+                <ul>
+                    <li><em>Application:</em> If a housing dataset has "Number of Rooms" and "Number of Washrooms", these can be merged into a single feature "Size of House". </li>
+                    <li><em>Benefits:</em> It reduces computational load, removes redundant features (Feature Extraction), and allows for the <strong>Visualization</strong> of high-dimensional data (e.g., using PCA or t-SNE to plot 784-dimensional image data into a 2D or 3D graph).</li>
+                </ul>
+            </li>
+            <li><strong>Anomaly Detection:</strong> Identifying outliers that deviate significantly from the majority of the data.
+                <ul>
+                    <li><em>Application:</em> Credit card fraud detection (flagging a transaction that doesn't match normal user behavior) or identifying manufacturing defects on an assembly line.</li>
+                </ul>
+            </li>
+            <li><strong>Association Rule Learning:</strong> Discovering rules that describe how items co-occur frequently within a dataset.
+                <ul>
+                    <li><em>Application:</em> Market Basket Analysis.</li>
+                    <li><em>Classic Example:</em> The Walmart "Diapers and Beer" case study. By mining shopping bills, analysts discovered a hidden correlation: customers buying baby diapers often bought beer simultaneously. Placing these unrelated items next to each other in the store drastically increased sales.</li>
+                </ul>
+            </li>
+        </ol>
+
+        <h3 id="semi-supervised">3.3 Semi-Supervised Learning</h3>
+        <ul>
+            <li><strong>The Problem:</strong> Creating "labels" (outputs) for massive datasets is expensive and time-consuming because it requires human labor.</li>
+            <li><strong>The Solution:</strong> Semi-Supervised learning uses a small amount of labeled data alongside a massive amount of unlabeled data. The algorithm uses the labeled data as an anchor to automatically categorize and label the rest.</li>
+            <li><strong>Example:</strong> Google Photos. You upload 10,000 photos (unlabeled). Google clusters similar faces together using unsupervised learning. It then asks you to label just <em>one</em> photo of your father. It immediately applies that label ("Father") to the entire cluster of similar photos.</li>
+        </ul>
+
+        <h3 id="reinforcement-learning">3.4 Reinforcement Learning (RL)</h3>
+        <ul>
+            <li><strong>Definition:</strong> Learning without any historical dataset. The algorithm learns dynamically by interacting with a live environment through trial and error.</li>
+            <li><strong>Mechanism:</strong>
+                <ul>
+                    <li>An <strong>Agent</strong> (the algorithm) interacts with an <strong>Environment</strong>.</li>
+                    <li>It makes decisions based on a <strong>Policy</strong> (its current rulebook).</li>
+                    <li>Depending on the action, the environment provides a <strong>Reward</strong> (positive) or a <strong>Punishment</strong> (negative).</li>
+                    <li>The agent updates its Policy to maximize long-term rewards.</li>
+                </ul>
+            </li>
+            <li><strong>Examples:</strong> Self-driving cars navigating roads; DeepMind's AlphaGo, which learned to play the complex board game Go by playing against itself millions of times until it could beat the human world champion.</li>
+        </ul>
+
+        <div class="process-flow">
+            <div class="process-step">Observe Environment</div>
+            <div class="process-arrow">➔</div>
+            <div class="process-step">Consult Policy & Act</div>
+            <div class="process-arrow">➔</div>
+            <div class="process-step">Receive Reward/Punishment</div>
+            <div class="process-arrow">➔</div>
+            <div class="process-step">Update Policy</div>
+        </div>
+    </section>
+
+    <!-- SECTION 4: Practice Questions -->
+    <section id="section-4" class="content-section">
+        <h2>4. Practice & Interview Questions</h2>
+        
+        <p><strong>Q1: Why did early AI systems (Symbolic AI / Expert Systems) fail when applied to computer vision tasks?</strong><br>
+        <em>Answer:</em> Expert systems relied on human programmers writing explicit logic and rules. While humans can write rules for logical games like chess, they cannot easily articulate the mathematical, pixel-by-pixel rules required to distinguish a cat from a dog in varying lighting and angles (fuzzy logic). Machine Learning solved this by learning the patterns from data instead of hardcoded rules.</p>
+
+        <p><strong>Q2: A hospital wants to predict whether a patient will develop diabetes within 5 years (Yes/No) based on their blood test history. Which specific type of Machine Learning problem is this?</strong><br>
+        <em>Answer:</em> Supervised Learning - Classification. It is Supervised because we are predicting an output based on historical inputs. It is Classification because the output target is categorical (Yes or No).</p>
+
+        <p><strong>Q3: What is the primary difference in how features are handled between traditional Machine Learning and Deep Learning?</strong><br>
+        <em>Answer:</em> Traditional ML requires manual <em>feature engineering</em>, meaning domain experts must explicitly define what attributes the algorithm should measure. Deep Learning performs automatic <em>feature extraction</em>; its neural network's hidden layers automatically discover and extract the most relevant representations directly from raw data.</p>
+
+        <p><strong>Q4: Explain the Walmart "Diapers and Beer" case study and identify the ML technique used.</strong><br>
+        <em>Answer:</em> Analysts mined millions of shopping bills and found an unexpected correlation: customers who bought baby diapers frequently bought beer at the same time. Placing them next to each other increased sales. The technique used was <em>Association Rule Learning</em>, which falls under Unsupervised Learning.</p>
+    </section>
+
+    <!-- SECTION 5: Cheat Sheet -->
+    <section id="section-5" class="content-section">
+        <h2>5. Quick Revision & Cheat Sheet</h2>
+        <ul>
+            <li><strong>Core Paradigm Shift:</strong> 
+                <br><em>Conventional:</em> Data + Rules = Output.
+                <br><em>Machine Learning:</em> Data + Output = Rules.
+            </li>
+            <li><strong>AI vs ML vs DL:</strong> AI is the broad goal. ML is statistical pattern matching from data. DL is multi-layered neural networks for automatic feature extraction.</li>
+            <li><strong>Supervised vs Unsupervised:</strong> 
+                <br><em>Supervised:</em> Data has labels (Outputs). Goal = Prediction.
+                <br><em>Unsupervised:</em> Data has no labels (Inputs only). Goal = Discovery/Grouping.
+            </li>
+            <li><strong>Regression vs Classification:</strong> 
+                <br><em>Regression:</em> Output is a continuous number (Salary, Price).
+                <br><em>Classification:</em> Output is a category (Spam/Not Spam).
+            </li>
+            <li><strong>Unsupervised Sub-types:</strong>
+                <ul>
+                    <li><em>Clustering:</em> Grouping similar rows.</li>
+                    <li><em>Dimensionality Reduction (PCA):</em> Combining/compressing columns.</li>
+                    <li><em>Anomaly Detection:</em> Finding weird, outlying rows.</li>
+                    <li><em>Association Rules:</em> Finding things that frequently happen together.</li>
+                </ul>
+            </li>
+            <li><strong>Reinforcement Learning:</strong> No data required initially. An Agent learns in an Environment by maximizing Rewards and updating its Policy.</li>
+        </ul>
+    </section>
+
+    <!-- SECTION 6: Coverage Checklist -->
+    <section id="section-6" class="content-section">
+        <h2>6. Coverage Checklist</h2>
+        <p>Use this checklist to track your revision of the core concepts taught across these lectures:</p>
+        <ul class="checklist">
+            <li>Arthur Samuel's definition of Machine Learning</li>
+            <li>Differences between Conventional Code and Machine Learning</li>
+            <li>The role of Data and Hardware in ML's recent boom</li>
+            <li>The hierarchy and definitions of AI, ML, and DL</li>
+            <li>Expert Systems / Symbolic AI and their limitations</li>
+            <li>Feature Engineering vs. Automatic Feature Extraction</li>
+            <li>Supervised Learning (Regression vs. Classification)</li>
+            <li>Unsupervised Learning (Clustering, Dimensionality Reduction, Anomaly Detection, Association)</li>
+            <li>The purpose of Semi-Supervised Learning</li>
+            <li>The mechanism of Reinforcement Learning (Agent, Environment, Policy, Reward)</li>
+        </ul>
+    </section>
+
+</div>
+
+</body>
+</html>

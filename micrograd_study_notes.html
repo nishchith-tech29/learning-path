@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Notes: Building Micrograd — Neural Networks &amp; Backpropagation (Andrej Karpathy)</title>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    :root {
+      --bg: #f8f9fa;
+      --card: #ffffff;
+      --primary: #0056b3;
+      --primary-light: #e8f1fb;
+      --orange: #d35400;
+      --orange-light: #fdf2e9;
+      --green: #27ae60;
+      --green-light: #eafaf1;
+      --red: #c0392b;
+      --red-light: #fdedec;
+      --text: #222831;
+      --muted: #5c6773;
+      --border: #dee2e6;
+      --code-bg: #1e222a;
+      --code-text: #e6edf3;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 60px;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.65;
+      font-size: 15.5px;
+    }
+
+    .container {
+      max-width: 950px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      border: 1px solid #eceff3;
+    }
+
+    /* Header */
+    .lecture-header {
+      border-top: 5px solid var(--primary);
+    }
+
+    .course-tag {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      letter-spacing: 0.3px;
+    }
+
+    .lecture-header h1 {
+      margin: 0 0 10px;
+      color: var(--primary);
+      font-size: 1.9rem;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.02rem;
+      margin: 0 0 18px;
+    }
+
+    .meta-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .meta-item strong {
+      color: var(--text);
+    }
+
+    .meta-item a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .meta-item a:hover {
+      text-decoration: underline;
+    }
+
+    /* Headings & Badges */
+    h2 {
+      color: var(--primary);
+      font-size: 1.45rem;
+      margin: 0 0 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--primary-light);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    h3 {
+      color: #163a5f;
+      font-size: 1.15rem;
+      margin: 22px 0 10px;
+    }
+
+    h4 {
+      color: var(--orange);
+      font-size: 1.02rem;
+      margin: 16px 0 8px;
+    }
+
+    .ts-badge {
+      display: inline-block;
+      background: #e9ecef;
+      color: #495057;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-family: Consolas, Monaco, 'Courier New', monospace;
+      vertical-align: middle;
+    }
+
+    .green-badge {
+      display: inline-block;
+      background: var(--green);
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 12px;
+      vertical-align: middle;
+    }
+
+    .orange-badge {
+      display: inline-block;
+      background: var(--orange);
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 12px;
+      vertical-align: middle;
+    }
+
+    /* Table of Contents */
+    .toc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 6px 24px;
+    }
+
+    .toc-list {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .toc-list li {
+      margin-bottom: 6px;
+    }
+
+    .toc-list a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .toc-list a:hover {
+      color: var(--orange);
+      text-decoration: underline;
+    }
+
+    .toc-sub {
+      margin: 4px 0 6px;
+      padding-left: 18px;
+      font-size: 0.9rem;
+      list-style-type: circle;
+    }
+
+    .toc-sub a {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    /* Lists */
+    ul, ol {
+      margin: 8px 0 14px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    ul ul {
+      margin-top: 5px;
+      margin-bottom: 6px;
+      list-style-type: circle;
+    }
+
+    ul ul ul {
+      list-style-type: square;
+    }
+
+    /* Callout Boxes */
+    .box {
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      border-left: 4px solid var(--primary);
+    }
+
+    .box-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .box-def {
+      background: var(--primary-light);
+      border-left-color: var(--primary);
+    }
+    .box-def .box-title { color: var(--primary); }
+
+    .box-example {
+      background: #f4f7fa;
+      border-left-color: #2980b9;
+    }
+    .box-example .box-title { color: #1f618d; }
+
+    .box-takeaway {
+      background: var(--green-light);
+      border-left-color: var(--green);
+    }
+    .box-takeaway .box-title { color: #1e8449; }
+
+    .box-warning {
+      background: var(--orange-light);
+      border-left-color: var(--orange);
+    }
+    .box-warning .box-title { color: var(--orange); }
+
+    .box-bug {
+      background: var(--red-light);
+      border-left-color: var(--red);
+    }
+    .box-bug .box-title { color: var(--red); }
+
+    .box-formula {
+      background: #f8f9fb;
+      border: 1px solid #d7e2ee;
+      border-left: 4px solid var(--primary);
+      text-align: center;
+      padding: 14px 16px;
+      overflow-x: auto;
+    }
+
+    .box-supp {
+      background: #faf6ff;
+      border-left-color: #6c5ce7;
+    }
+    .box-supp .box-title { color: #5641d6; }
+
+    /* Code Blocks */
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 16px 18px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: Consolas, 'Fira Code', Monaco, 'Courier New', monospace;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      margin: 14px 0;
+    }
+
+    code {
+      font-family: Consolas, 'Fira Code', Monaco, 'Courier New', monospace;
+      font-size: 0.9em;
+    }
+
+    p code, li code, td code {
+      background: #eef2f6;
+      color: #c0392b;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 14px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.93rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    /* Diagrams */
+    .diagram-wrap {
+      background: #fbfcfd;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin: 16px 0;
+      overflow-x: auto;
+      text-align: center;
+    }
+
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 8px;
+      font-style: italic;
+    }
+
+    /* Q&A */
+    .qa-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      background: #fcfdff;
+    }
+
+    .qa-q {
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .qa-a {
+      margin: 0;
+    }
+
+    /* Checklist */
+    .checklist {
+      list-style: none;
+      padding-left: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 8px 18px;
+    }
+
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #f8fafc;
+      border: 1px solid #e6ebf1;
+      border-radius: 6px;
+      margin: 0;
+    }
+
+    .checklist input[type="checkbox"] {
+      margin-top: 4px;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+
+    .checklist label {
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+
+    .checklist input:checked + label {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .progress-bar-wrap {
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 12px 10px 40px; }
+      .card { padding: 20px 18px; }
+      .lecture-header h1 { font-size: 1.5rem; }
+      h2 { font-size: 1.25rem; }
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; font-size: 11pt; }
+      .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid-page; padding: 16px; margin-bottom: 14px; }
+      pre { white-space: pre-wrap; word-break: break-word; border: 1px solid #333; }
+      a { color: #000; text-decoration: none; }
+      .ts-badge { border: 1px solid #aaa; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- A. LECTURE HEADER -->
+    <header class="card lecture-header">
+      <div class="course-tag">Neural Networks: Zero to Hero &bull; Deep Learning &amp; Autograd</div>
+      <h1>The Spelled-Out Intro to Neural Networks and Backpropagation: Building Micrograd</h1>
+      <p class="subtitle">
+        A ground-up implementation of a scalar-valued automatic differentiation (autograd) engine and a multi-layer perceptron (MLP) library in ~150 lines of Python—demystifying derivatives, the chain rule, backpropagation, loss functions, and gradient descent.
+      </p>
+      <div class="meta-grid">
+        <div class="meta-item"><strong>Instructor:</strong> Andrej Karpathy</div>
+        <div class="meta-item"><strong>Duration:</strong> 2h 25m 52s</div>
+        <div class="meta-item"><strong>Published:</strong> August 16, 2022</div>
+        <div class="meta-item"><strong>Video Source:</strong> <a href="http://www.youtube.com/watch?v=VMj-3S1tku0" target="_blank" rel="noopener">http://www.youtube.com/watch?v=VMj-3S1tku0</a></div>
+      </div>
+    </header>
+
+    <!-- B. TABLE OF CONTENTS -->
+    <nav class="card" aria-label="Table of Contents">
+      <h2>Table of Contents</h2>
+      <div class="toc-grid">
+        <ol class="toc-list">
+          <li><a href="#sec-overview">Micrograd Overview &amp; Core Philosophy</a></li>
+          <li><a href="#sec-deriv-1d">Derivative of a Single-Input Function</a></li>
+          <li><a href="#sec-deriv-nd">Derivative of a Multi-Input Function</a></li>
+          <li><a href="#sec-value-class">The Core <code>Value</code> Object &amp; Graph Visualization</a></li>
+          <li><a href="#sec-manual-bp-1">Manual Backpropagation #1: Simple Expression</a>
+            <ul class="toc-sub">
+              <li><a href="#sec-opt-preview">Preview of a Single Optimization Step</a></li>
+            </ul>
+          </li>
+          <li><a href="#sec-manual-bp-2">Manual Backpropagation #2: A Single Neuron</a></li>
+          <li><a href="#sec-auto-bp">Automating Backpropagation (<code>_backward</code>)</a></li>
+          <li><a href="#sec-topo-sort">Full-Graph Backprop via Topological Sort</a></li>
+          <li><a href="#sec-multiuse-bug">Fixing the Multi-Use Variable Bug (<code>+=</code>)</a></li>
+        </ol>
+        <ol class="toc-list" start="10">
+          <li><a href="#sec-break-tanh">Breaking Up <code>tanh</code> &amp; Extra Operations</a></li>
+          <li><a href="#sec-pytorch">Comparison with PyTorch</a></li>
+          <li><a href="#sec-nn-lib">Building the Neural Net Library (<code>Neuron</code>, <code>Layer</code>, <code>MLP</code>)</a></li>
+          <li><a href="#sec-dataset-loss">Tiny Dataset, MSE Loss &amp; <code>parameters()</code></a></li>
+          <li><a href="#sec-grad-descent">Gradient Descent, Training Loop &amp; <code>zero_grad</code> Bug</a></li>
+          <li><a href="#sec-modern-nets">Summary &amp; Scaling to Modern Neural Nets</a></li>
+          <li><a href="#sec-repo-walkthrough">Full Repo Walkthrough &amp; PyTorch Internals</a></li>
+          <li><a href="#sec-comparisons">Key Comparisons &amp; Distinctions</a></li>
+          <li><a href="#sec-qa">Practice &amp; Interview Questions</a></li>
+          <li><a href="#sec-cheatsheet">Quick Revision &amp; Cheat Sheet</a></li>
+          <li><a href="#sec-checklist">Coverage Checklist</a></li>
+        </ol>
+      </div>
+    </nav>
+
+    <!-- SECTION 1 -->
+    <section class="card" id="sec-overview">
+      <h2>1. Micrograd Overview &amp; Core Philosophy <span class="ts-badge">[00:00:25]</span></h2>
+      <ul>
+        <li><strong>What is Micrograd?</strong>
+          <ul>
+            <li>An <strong>autograd engine</strong> (short for <em>automatic gradient</em>) built in pure Python.</li>
+            <li>Implements <strong>backpropagation</strong>—the algorithm that efficiently evaluates the gradient of a loss function with respect to the weights of a neural network.</li>
+            <li>Knowing these gradients allows iteratively tuning network weights to minimize the loss function and improve accuracy.</li>
+            <li>Backpropagation is the mathematical core of every modern deep learning library (e.g., PyTorch, JAX).</li>
+          </ul>
+        </li>
+        <li><strong>How Micrograd Works (High-Level Example):</strong>
+          <ul>
+            <li>Wraps raw scalar numbers (e.g., <code>-4.0</code>, <code>2.0</code>) inside a custom <code>Value</code> object.</li>
+            <li>Supports building arbitrary mathematical expressions (<code>+</code>, <code>*</code>, constant powers, negation, subtraction, division, ReLU/tanh, etc.) from inputs <code>a</code> and <code>b</code> to an output <code>g</code>.</li>
+            <li>In the background, Micrograd constructs an <strong>expression graph</strong> (DAG), tracking which operation produced each node and pointers to its child <code>Value</code> nodes.</li>
+            <li><strong>Forward pass:</strong> Evaluates the numerical result, stored in <code>g.data</code> (e.g., <code>24.7</code> in the README demo).</li>
+            <li><strong>Backward pass:</strong> Calling <code>g.backward()</code> starts at <code>g</code> and traverses backward through the graph, recursively applying the <strong>chain rule</strong> to compute $\frac{\partial g}{\partial v}$ for every internal node and leaf input (stored in <code>.grad</code>).</li>
+            <li><strong>Interpretation of <code>.grad</code>:</strong> If <code>a.grad = 138</code> and <code>b.grad = 645</code>, nudging <code>a</code> slightly in the positive direction makes <code>g</code> grow with slope $138$, while nudging <code>b</code> makes <code>g</code> grow with slope $645$.</li>
+          </ul>
+        </li>
+        <li><strong>Neural Networks as Mathematical Expressions:</strong>
+          <ul>
+            <li>Neural networks are simply a specific class of mathematical expressions that take <em>input data</em> and <em>network weights</em> and output <em>predictions</em> (or a <em>loss</em>).</li>
+            <li>Backpropagation is far more general than neural nets—it applies to any arbitrary differentiable expression graph.</li>
+          </ul>
+        </li>
+        <li><strong>Why Scalar-Valued? (Pedagogy vs. Production):</strong>
+          <ul>
+            <li>Micrograd breaks neural nets down to individual scalar atoms (<code>+</code>, <code>*</code>). You would never use scalar autograd in production.</li>
+            <li>Production frameworks (PyTorch, JAX) pack scalars into <strong>n-dimensional tensors</strong> (arrays of scalars) purely for <strong>computational efficiency</strong> (exploiting CPU/GPU parallelism).</li>
+            <li><strong>None of the underlying math changes</strong> when moving from scalars to tensors.</li>
+          </ul>
+        </li>
+        <li><strong>Minimal Code Footprint:</strong>
+          <ul>
+            <li>The entire <code>micrograd</code> repository consists of just two core files (~150 lines total):
+              <ul>
+                <li><code>engine.py</code> (~100 lines): The scalar autograd engine (knows nothing about neural nets).</li>
+                <li><code>nn.py</code> (~50 lines): The neural network library (<code>Neuron</code>, <code>Layer</code>, <code>MLP</code>) built on top of <code>engine.py</code>.</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+      <div class="box box-takeaway">
+        <div class="box-title">Key Takeaway</div>
+        Micrograd (~150 lines of Python) contains everything fundamentally required to train neural networks. Everything else in massive frameworks like PyTorch is engineering for efficiency and scale.
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section class="card" id="sec-deriv-1d">
+      <h2>2. Derivative of a Simple Function with One Input <span class="ts-badge">[00:08:08]</span></h2>
+      <ul>
+        <li><strong>Goal:</strong> Build concrete intuition for what a derivative measures, rather than relying solely on symbolic differentiation rules.</li>
+        <li><strong>Test Function:</strong> A scalar quadratic function $f(x) = 3x^2 - 4x + 5$ (a parabola).
+          <ul>
+            <li>At $x = 3.0$: $f(3.0) = 3(9) - 4(3) + 5 = 20.0$.</li>
+            <li>Plotted over $x \in [-5, 5)$ in steps of $0.25$ using <code>np.arange(-5, 5, 0.25)</code> and <code>matplotlib</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Why Neural Nets Don't Use Symbolic Differentiation:</strong>
+          <ul>
+            <li>In calculus class, you symbolically differentiate $3x^2 - 4x + 5 \to 6x - 4$ on paper.</li>
+            <li>A real neural network expression has tens of thousands to billions of terms—nobody writes out or symbolically differentiates it by hand.</li>
+          </ul>
+        </li>
+        <li><strong>Definition of the Derivative:</strong>
+          <div class="box box-formula">
+            $$f'(x) = \lim_{h \to 0} \frac{f(x + h) - f(x)}{h}$$
+          </div>
+          <ul>
+            <li><strong>Intuition:</strong> If you nudge input $x$ slightly upward by a tiny $h$, how sensitively does $f(x)$ respond? Does it go up (positive slope) or down (negative slope), and at what rate (rise over run)?</li>
+          </ul>
+        </li>
+        <li><strong>Numerical Approximation Examples:</strong>
+          <ul>
+            <li>At $x = 3.0$ with $h = 0.0001$: $\frac{f(3 + h) - f(3)}{h} \approx 14.0$ (matches analytical $6(3) - 4 = 14$). Nudging $x$ positively increases $f(x)$.</li>
+            <li>At $x = -3.0$: $\frac{f(-3 + h) - f(-3)}{h} \approx -22.0$ (matches $6(-3) - 4 = -22$). Nudging $x$ positively makes the parabola go <em>down</em>.</li>
+            <li>At $x = \frac{2}{3}$: Slope is $0.0$ (the minimum of the parabola). Nudging $x$ by $h$ produces virtually no change in $f(x)$.</li>
+          </ul>
+        </li>
+      </ul>
+      <div class="box box-warning">
+        <div class="box-title">Warning: Floating-Point Precision Limit</div>
+        Making $h$ <em>too</em> small (adding too many zeros) eventually yields incorrect numerical derivatives (e.g., collapsing to <code>0.0</code>) because computer memory represents floating-point numbers with finite precision.
+      </div>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section class="card" id="sec-deriv-nd">
+      <h2>3. Derivative of a Function with Multiple Inputs <span class="ts-badge">[00:14:12]</span></h2>
+      <ul>
+        <li><strong>Expression:</strong> $d = a \cdot b + c$ evaluated at the point $a = 2.0,\; b = -3.0,\; c = 10.0 \implies d = 4.0$.</li>
+        <li><strong>Numerical Partial Derivatives (Bumping One Input at a Time by $h = 0.0001$):</strong>
+          <ul>
+            <li><strong>With respect to $a$ ($\frac{\partial d}{\partial a}$):</strong>
+              <ul>
+                <li>Since $b = -3.0$ is negative, making $a$ slightly more positive makes $a \cdot b$ more negative, so $d_2$ drops from $4.0$ to $3.9997$.</li>
+                <li>Slope: $\frac{d_2 - d_1}{h} = -3.0$, matching analytical $\frac{\partial (ab + c)}{\partial a} = b = -3.0$.</li>
+              </ul>
+            </li>
+            <li><strong>With respect to $b$ ($\frac{\partial d}{\partial b}$):</strong>
+              <ul>
+                <li>Since $a = 2.0$ is positive, nudging $b$ upward increases $d$.</li>
+                <li>Slope: $2.0$, matching analytical $\frac{\partial (ab + c)}{\partial b} = a = 2.0$.</li>
+              </ul>
+            </li>
+            <li><strong>With respect to $c$ ($\frac{\partial d}{\partial c}$):</strong>
+              <ul>
+                <li>$a \cdot b$ is unaffected; adding $h$ to $c$ increases $d$ by the exact same amount $h$.</li>
+                <li>Slope: $1.0$, matching analytical $\frac{\partial (ab + c)}{\partial c} = 1.0$.</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section class="card" id="sec-value-class">
+      <h2>4. Starting the Core <code>Value</code> Object &amp; Graph Visualization <span class="ts-badge">[00:19:09]</span></h2>
+      <ul>
+        <li><strong>Purpose:</strong> Build a data structure capable of storing scalar values, supporting Python arithmetic operators, and recording the full computation graph (parent-child pointers and operations).</li>
+        <li><strong>Core Attributes of <code>Value</code>:</strong>
+          <ul>
+            <li><code>self.data</code>: The wrapped raw scalar float.</li>
+            <li><code>self.grad</code>: Derivative of the final output node (e.g., loss $L$) with respect to this node. Initialized to <code>0.0</code> (meaning "no effect on the output by default").</li>
+            <li><code>self._prev</code>: A Python <code>set</code> of child <code>Value</code> nodes that produced this node (passed into <code>__init__</code> as tuple <code>_children=()</code> and converted to <code>set(_children)</code> for efficiency). Leaf nodes have an empty set.</li>
+            <li><code>self._op</code>: String recording the operation that created this node (e.g., <code>'+'</code>, <code>'*'</code>, <code>'tanh'</code>; empty string <code>''</code> for leaf nodes).</li>
+            <li><code>self.label</code>: Optional string label (e.g., <code>'a'</code>, <code>'L'</code>) used purely for readable graph visualization.</li>
+          </ul>
+        </li>
+        <li><strong>Python Dunder (Double-Underscore) Methods:</strong>
+          <ul>
+            <li><code>__repr__</code>: Returns a clean string <code>f"Value(data={self.data})"</code> instead of a cryptic memory address.</li>
+            <li><code>__add__(self, other)</code>: Invoked when writing <code>a + b</code> (internally <code>a.__add__(b)</code>). Computes <code>self.data + other.data</code> and returns a new <code>Value</code> with children <code>(self, other)</code> and op <code>'+'</code>.</li>
+            <li><code>__mul__(self, other)</code>: Invoked when writing <code>a * b</code>. Computes <code>self.data * other.data</code> and returns a new <code>Value</code> with children <code>(self, other)</code> and op <code>'*'</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Graph Visualization (<code>draw_dot</code> with Graphviz):</strong>
+          <ul>
+            <li>Uses helper <code>trace(root)</code> to recursively collect all <code>nodes</code> and <code>edges</code> reachable from a root <code>Value</code>.</li>
+            <li>Draws each <code>Value</code> as a rectangular record node showing <code>{ label | data | grad }</code>.</li>
+            <li>Inserts small circular "fake" operation nodes (<code>+</code>, <code>*</code>, <code>tanh</code>) solely for visual clarity—these circles are <strong>not</strong> <code>Value</code> objects in memory.</li>
+          </ul>
+        </li>
+        <li><strong>Deeper Test Expression:</strong>
+          <ul>
+            <li>$e = a \cdot b = 2.0 \times (-3.0) = -6.0$</li>
+            <li>$d = e + c = -6.0 + 10.0 = 4.0$</li>
+            <li>$L = d \cdot f = 4.0 \times (-2.0) = -8.0$ (where $f = -2.0$)</li>
+            <li><strong>Neural Net Analogy:</strong> In training, $L$ corresponds to the <em>loss function</em>. Some leaf nodes are <em>weights</em> (which we update using gradients) and others are <em>input data</em> (which are fixed, so we typically do not use their gradients).</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 5 -->
+    <section class="card" id="sec-manual-bp-1">
+      <h2>5. Manual Backpropagation Example #1: Simple Expression <span class="ts-badge">[00:32:10]</span></h2>
+      <p>We manually compute $\frac{\partial L}{\partial v}$ for every node $v$ in $L = (a \cdot b + c) \cdot f$, working backward from $L$ to the leaves, and verify each gradient with a numerical <strong>inline gradient check</strong> (isolated inside a helper function <code>lol()</code> so global variables are not mutated).</p>
+
+      <div class="diagram-wrap">
+        <svg width="860" height="230" viewBox="0 0 860 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Computation graph for L = (a*b + c)*f with forward values and backward gradients">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#5c6773" />
+            </marker>
+          </defs>
+          <rect x="10" y="20" width="125" height="52" rx="6" fill="#e8f1fb" stroke="#0056b3" stroke-width="1.5"/>
+          <text x="72" y="40" text-anchor="middle" font-size="12" font-weight="bold" fill="#0056b3">a | data: 2.0</text>
+          <text x="72" y="59" text-anchor="middle" font-size="12" fill="#d35400" font-weight="600">grad: 6.0</text>
+          <rect x="10" y="96" width="125" height="52" rx="6" fill="#e8f1fb" stroke="#0056b3" stroke-width="1.5"/>
+          <text x="72" y="116" text-anchor="middle" font-size="12" font-weight="bold" fill="#0056b3">b | data: -3.0</text>
+          <text x="72" y="135" text-anchor="middle" font-size="12" fill="#d35400" font-weight="600">grad: -4.0</text>
+          <circle cx="178" cy="84" r="16" fill="#fff" stroke="#5c6773" stroke-width="1.5"/>
+          <text x="178" y="89" text-anchor="middle" font-size="15" font-weight="bold">*</text>
+          <rect x="218" y="58" width="128" height="52" rx="6" fill="#ffffff" stroke="#0056b3" stroke-width="1.5"/>
+          <text x="282" y="78" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">e | data: -6.0</text>
+          <text x="282" y="97" text-anchor="middle" font-size="12" fill="#d35400" font-weight="600">grad: -2.0</text>
+          <rect x="218" y="148" width="128" height="52" rx="6" fill="#e8f1fb" stroke="#0056b3" stroke-width="1.5"/>
+          <text x="282" y="168" text-anchor="middle" font-size="12" font-weight="bold" fill="#0056b3">c | data: 10.0</text>
+          <text x="282" y="187" text-anchor="middle" font-size="12" fill="#d35400" font-weight="600">grad: -2.0</text>
+          <circle cx="390" cy="128" r="16" fill="#fff" stroke="#5c6773" stroke-width="1.5"/>
+          <text x="390" y="133" text-anchor="middle" font-size="15" font-weight="bold">+</text>
+          <rect x="430" y="102" width="125" height="52" rx="6" fill="#ffffff" stroke="#0056b3" stroke-width="1.5"/>
+          <text x="492" y="122" text-anchor="middle" font-size="12" font-weight="bold" fill="#222">d | data: 4.0</text>
+          <text x="492" y="141" text-anchor="middle" font-size="12" fill="#d35400" font-weight="600">grad: -2.0</text>
+          <rect x="430" y="170" width="125" height="52" rx="6" fill="#e8f1fb" stroke="#0056b3" stroke-width="1.5"/>
+          <text x="492" y="190" text-anchor="middle" font-size="12" font-weight="bold" fill="#0056b3">f | data: -2.0</text>
+          <text x="492" y="209" text-anchor="middle" font-size="12" fill="#d35400" font-weight="600">grad: 4.0</text>
+          <circle cx="600" cy="158" r="16" fill="#fff" stroke="#5c6773" stroke-width="1.5"/>
+          <text x="600" y="163" text-anchor="middle" font-size="15" font-weight="bold">*</text>
+          <rect x="642" y="132" width="132" height="52" rx="6" fill="#eafaf1" stroke="#27ae60" stroke-width="2"/>
+          <text x="708" y="152" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e8449">L | data: -8.0</text>
+          <text x="708" y="171" text-anchor="middle" font-size="12" fill="#d35400" font-weight="600">grad: 1.0</text>
+          <line x1="135" y1="46" x2="164" y2="75" stroke="#5c6773" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="135" y1="122" x2="164" y2="93" stroke="#5c6773" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="194" y1="84" x2="216" y2="84" stroke="#5c6773" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="346" y1="84" x2="376" y2="118" stroke="#5c6773" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="346" y1="174" x2="376" y2="138" stroke="#5c6773" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="406" y1="128" x2="428" y2="128" stroke="#5c6773" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="555" y1="128" x2="586" y2="150" stroke="#5c6773" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="555" y1="196" x2="586" y2="167" stroke="#5c6773" stroke-width="1.5" marker-end="url(#arr)"/>
+          <line x1="616" y1="158" x2="640" y2="158" stroke="#5c6773" stroke-width="1.5" marker-end="url(#arr)"/>
+        </svg>
+        <div class="diagram-caption">Figure 1: Complete forward values and manually backpropagated gradients for $L = (a \cdot b + c) \cdot f$. Blue boxes are leaf inputs; green box is the root output.</div>
+      </div>
+
+      <ol>
+        <li><strong>Base Case ($\frac{dL}{dL}$):</strong>
+          <ul>
+            <li>Changing $L$ by $h$ changes $L$ by $h$, so $\frac{dL}{dL} = 1.0 \implies$ <code>L.grad = 1.0</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Backpropagating Through $L = d \cdot f$:</strong>
+          <ul>
+            <li>From first principles: $\frac{(d+h)f - df}{h} = \frac{hf}{h} = f$.</li>
+            <li>Thus $\frac{\partial L}{\partial d} = f = -2.0$ (<code>d.grad = -2.0</code>) and by symmetry $\frac{\partial L}{\partial f} = d = 4.0$ (<code>f.grad = 4.0</code>).</li>
+          </ul>
+        </li>
+        <li><strong>The Crux of Backprop — Chain Rule Through $d = c + e$:</strong>
+          <ul>
+            <li><strong>Local derivatives:</strong> The <code>+</code> node only knows $d = c + e$, so $\frac{\partial d}{\partial c} = \frac{(c+h+e) - (c+e)}{h} = 1.0$ and $\frac{\partial d}{\partial e} = 1.0$.</li>
+            <li><strong>The Chain Rule:</strong> If $z$ depends on $y$ and $y$ depends on $x$, then:
+              <div class="box box-formula">
+                $$\frac{dz}{dx} = \frac{dz}{dy} \cdot \frac{dy}{dx}$$
+              </div>
+            </li>
+            <li><strong>Instructor's Analogy (Wikipedia):</strong> If a car travels 2&times; faster than a bicycle, and the bicycle travels 4&times; faster than a walking man, then the car travels $2 \times 4 = 8\times$ faster than the man—rates of change multiply.</li>
+            <li>Applying the chain rule: $\frac{\partial L}{\partial c} = \frac{\partial L}{\partial d} \cdot \frac{\partial d}{\partial c} = (-2.0) \cdot 1.0 = -2.0$, and $\frac{\partial L}{\partial e} = (-2.0) \cdot 1.0 = -2.0$.</li>
+            <li><strong>Intuition for Addition:</strong> A <code>+</code> node acts purely as a <strong>gradient router/distributor</strong>—it copies the upstream gradient equally to all its inputs because its local derivatives are $1.0$.</li>
+          </ul>
+        </li>
+        <li><strong>Backpropagating Through $e = a \cdot b$:</strong>
+          <ul>
+            <li>Local derivatives: $\frac{\partial e}{\partial a} = b = -3.0$ and $\frac{\partial e}{\partial b} = a = 2.0$.</li>
+            <li>Chain rule:
+              <ul>
+                <li><code>a.grad</code> $= \frac{\partial L}{\partial e} \cdot \frac{\partial e}{\partial a} = (-2.0) \cdot (-3.0) = 6.0$.</li>
+                <li><code>b.grad</code> $= \frac{\partial L}{\partial e} \cdot \frac{\partial e}{\partial b} = (-2.0) \cdot (2.0) = -4.0$.</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ol>
+
+      <div class="box box-def">
+        <div class="box-title">Core Definition: What Is Backpropagation?</div>
+        Backpropagation is simply the <strong>recursive application of the chain rule backward through a computation graph</strong>: at each node, take the incoming global derivative and multiply it by the operation's local derivatives with respect to its inputs.
+      </div>
+
+      <h3 id="sec-opt-preview">Preview of a Single Optimization Step <span class="ts-badge">[00:51:10]</span></h3>
+      <ul>
+        <li>To make $L$ <strong>increase</strong> (become less negative), nudge every controllable leaf node in the direction of its gradient by a small step size (e.g., $0.01$):
+          <pre>a.data += 0.01 * a.grad
+b.data += 0.01 * b.grad
+c.data += 0.01 * c.grad
+f.data += 0.01 * f.grad</pre>
+        </li>
+        <li>Re-running the forward pass raises $L$ from <code>-8.0</code> to approximately <code>-7.286</code>—demonstrating how gradients directly control the output of an expression.</li>
+      </ul>
+    </section>
+
+    <!-- SECTION 6 -->
+    <section class="card" id="sec-manual-bp-2">
+      <h2>6. Manual Backpropagation Example #2: A Single Neuron <span class="ts-badge">[00:52:52]</span></h2>
+      <ul>
+        <li><strong>Mathematical Model of a Biological Neuron:</strong>
+          <ul>
+            <li>Inputs $x_1, x_2, \dots$ interact multiplicatively with synaptic weights $w_1, w_2, \dots$ to produce weighted inputs $w_i x_i$.</li>
+            <li>The cell body sums all $w_i x_i$ plus a <strong>bias</strong> $b$ (the neuron's innate "trigger-happiness"): $n = \sum_i w_i x_i + b$.</li>
+            <li>The raw sum $n$ passes through a nonlinear <strong>activation (squashing) function</strong> such as $\tanh$:
+              <div class="box box-formula">
+                $$o = \tanh(n) = \frac{e^{2n} - 1}{e^{2n} + 1}$$
+              </div>
+            </li>
+            <li><strong>Behavior of $\tanh(n)$:</strong> Maps $0 \mapsto 0$, smoothly caps large positive values at $+1$, and smoothly caps large negative values at $-1$.</li>
+          </ul>
+        </li>
+        <li><strong>Abstraction Freedom in Autograd:</strong>
+          <ul>
+            <li>We do <em>not</em> have to decompose $\tanh$ into atomic <code>+</code>, <code>*</code>, and <code>exp</code> operations.</li>
+            <li>An operation in an autograd engine can sit at <strong>any level of abstraction</strong> (atomic or composite)—the only requirement is knowing how to compute its <strong>forward value</strong> and its <strong>local derivative</strong>.</li>
+          </ul>
+        </li>
+        <li><strong>Worked 2D Neuron Example:</strong>
+          <ul>
+            <li>Inputs: $x_1 = 2.0,\; x_2 = 0.0$. Weights: $w_1 = -3.0,\; w_2 = 1.0$.</li>
+            <li>Bias: $b = 6.8813735870195432$ (deliberately chosen so the backward numbers come out clean).</li>
+            <li>Forward pass:
+              <ul>
+                <li>$x_1 w_1 = -6.0$, $x_2 w_2 = 0.0 \implies x_1 w_1 + x_2 w_2 = -6.0$.</li>
+                <li>$n = -6.0 + 6.8813735... = 0.8813735...$</li>
+                <li>$o = \tanh(n) = 0.7071067... \approx \frac{\sqrt{2}}{2}$.</li>
+              </ul>
+            </li>
+            <li>Backward pass (using $\frac{d}{dn}\tanh(n) = 1 - \tanh^2(n) = 1 - o^2$):
+              <ol>
+                <li><code>o.grad = 1.0</code> (base case).</li>
+                <li><code>n.grad</code> $= 1 - o^2 = 1 - (0.7071067...)^2 = 0.5$.</li>
+                <li>Through first <code>+</code>: <code>(x1w1 + x2w2).grad = 0.5</code> and <code>b.grad = 0.5</code>.</li>
+                <li>Through second <code>+</code>: <code>x1w1.grad = 0.5</code> and <code>x2w2.grad = 0.5</code>.</li>
+                <li>Through <code>x2 * w2</code>:
+                  <ul>
+                    <li><code>x2.grad = w2.data * 0.5 = 1.0 * 0.5 = 0.5</code>.</li>
+                    <li><code>w2.grad = x2.data * 0.5 = 0.0 * 0.5 = 0.0</code>. <em>Intuition:</em> Because $x_2 = 0$, wiggling $w_2$ has zero effect on the neuron's output!</li>
+                  </ul>
+                </li>
+                <li>Through <code>x1 * w1</code>:
+                  <ul>
+                    <li><code>x1.grad = w1.data * 0.5 = -3.0 * 0.5 = -1.5</code>.</li>
+                    <li><code>w1.grad = x1.data * 0.5 = 2.0 * 0.5 = 1.0</code>. <em>Intuition:</em> Increasing $w_1$ increases the output $o$ proportionally (slope $1.0$).</li>
+                  </ul>
+                </li>
+              </ol>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 7 -->
+    <section class="card" id="sec-auto-bp">
+      <h2>7. Automating Backpropagation: Per-Operation <code>_backward</code> <span class="ts-badge">[01:09:02]</span></h2>
+      <ul>
+        <li><strong>Core Idea:</strong> Store a closure <code>self._backward</code> on every <code>Value</code> node that knows how to propagate <code>out.grad</code> into its children's <code>.grad</code> attributes via the chain rule.</li>
+        <li><strong>Default for Leaf Nodes:</strong> <code>self._backward = lambda: None</code> (a leaf has no children to propagate to).</li>
+        <li><strong>Operation Closures (Initial Version — Before Bug Fix):</strong>
+          <ul>
+            <li><strong>Addition (<code>__add__</code>):</strong> Local derivatives are $1.0$:
+              <code>self.grad = 1.0 * out.grad</code>, <code>other.grad = 1.0 * out.grad</code>.</li>
+            <li><strong>Multiplication (<code>__mul__</code>):</strong> Local derivatives are the swapped operand values:
+              <code>self.grad = other.data * out.grad</code>, <code>other.grad = self.data * out.grad</code>.</li>
+            <li><strong>Hyperbolic Tangent (<code>tanh</code>):</strong> Local derivative is $1 - t^2$ where $t = \tanh(x)$:
+              <code>self.grad = (1 - t**2) * out.grad</code>.</li>
+          </ul>
+        </li>
+      </ul>
+      <div class="box box-bug">
+        <div class="box-title">Live Bug Caught in Lecture: Calling vs. Assigning the Closure</div>
+        Writing <code>out._backward = _backward()</code> (with parentheses) invokes the function immediately and stores <code>None</code>, causing a <code>TypeError: 'NoneType' object is not callable</code> during backprop. Always store the function reference without parentheses: <code>out._backward = _backward</code>.
+      </div>
+      <ul>
+        <li><strong>Initialization Requirement:</strong> Before calling <code>o._backward()</code>, we must set <code>o.grad = 1.0</code>; otherwise <code>out.grad</code> is <code>0.0</code> and multiplying by <code>0.0</code> leaves all gradients zero.</li>
+      </ul>
+    </section>
+
+    <!-- SECTION 8 -->
+    <section class="card" id="sec-topo-sort">
+      <h2>8. Full-Graph Backpropagation via Topological Sort <span class="ts-badge">[01:17:32]</span></h2>
+      <ul>
+        <li><strong>The Ordering Problem:</strong> We must never call <code>node._backward()</code> until <em>every</em> downstream node that depends on <code>node</code> has already propagated its gradient into <code>node.grad</code>.</li>
+        <li><strong>Solution — Topological Sort:</strong>
+          <ul>
+            <li>Arranges the nodes of a Directed Acyclic Graph (DAG) in a linear list so that every directed edge goes strictly from left to right (children always appear before their parents).</li>
+            <li>Implemented via Depth-First Search (DFS): a node appends itself to <code>topo</code> <strong>only after</strong> all its children in <code>v._prev</code> have been recursively visited and appended.</li>
+            <li>Reversing <code>topo</code> yields the exact backward execution order, starting at the root output <code>self</code> and ending at the leaves.</li>
+          </ul>
+        </li>
+      </ul>
+      <pre>def backward(self):
+    topo = []
+    visited = set()
+    def build_topo(v):
+        if v not in visited:
+            visited.add(v)
+            for child in v._prev:
+                build_topo(child)
+            topo.append(v)
+    build_topo(self)
+
+    self.grad = 1.0
+    for node in reversed(topo):
+        node._backward()</pre>
+      <ul>
+        <li>Now calling a single <code>o.backward()</code> computes every gradient in the entire graph automatically.</li>
+      </ul>
+    </section>
+
+    <!-- SECTION 9 -->
+    <section class="card" id="sec-multiuse-bug">
+      <h2>9. Fixing the Multi-Use Variable Bug (Gradient Accumulation) <span class="ts-badge">[01:22:28]</span></h2>
+      <div class="box box-bug">
+        <div class="box-title">Critical Bug: Overwriting Gradients When a Node Is Reused</div>
+        Up to this point, every variable in our examples was used only once. Whenever a <code>Value</code> node is used <strong>more than once</strong> in an expression, assigning <code>self.grad = ...</code> overwrites previous gradient contributions instead of summing them!
+      </div>
+      <ul>
+        <li><strong>Failure Case 1 (Self-Addition):</strong>
+          <ul>
+            <li><code>a = Value(3.0); b = a + a; b.backward()</code></li>
+            <li>Analytically, $b = 2a \implies \frac{db}{da} = 2.0$.</li>
+            <li>With <code>=</code>, <code>self</code> and <code>other</code> point to the exact same object <code>a</code>: <code>self.grad = 1.0</code> then <code>other.grad = 1.0</code> overwrites it, wrongly giving <code>a.grad = 1.0</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Failure Case 2 (Shared Branches):</strong>
+          <ul>
+            <li><code>d = a * b; e = a + b; f = d * e; f.backward()</code></li>
+            <li><code>e._backward()</code> deposits gradients into <code>a</code> and <code>b</code>; then <code>d._backward()</code> completely overwrites them.</li>
+          </ul>
+        </li>
+        <li><strong>Mathematical Fix (Multivariable Chain Rule):</strong>
+          <ul>
+            <li>When a variable contributes to the output along multiple paths, the total derivative is the <strong>sum</strong> of the derivatives along each path:
+              $$\frac{\partial L}{\partial x} = \sum_{i} \frac{\partial L}{\partial y_i} \frac{\partial y_i}{\partial x}$$
+            </li>
+            <li><strong>Code Fix:</strong> Replace <code>=</code> with <code>+=</code> in every <code>_backward</code> closure (e.g., <code>self.grad += 1.0 * out.grad</code>).</li>
+            <li>This works cleanly because every node initializes <code>self.grad = 0.0</code>.</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 10 -->
+    <section class="card" id="sec-break-tanh">
+      <h2>10. Breaking Up <code>tanh</code> &amp; Implementing Additional Operations <span class="ts-badge">[01:27:05]</span></h2>
+      <p>To prove that composite vs. atomic implementations yield identical forward values and backward gradients—and to practice writing more local derivatives—we decompose $\tanh(n) = \frac{e^{2n} - 1}{e^{2n} + 1}$ into primitive operations.</p>
+      <ul>
+        <li><strong>Supporting Raw Python Numbers (<code>int</code> / <code>float</code>):</strong>
+          <ul>
+            <li>Writing <code>a + 1</code> or <code>a * 2</code> fails with <code>AttributeError: 'int' object has no attribute 'data'</code>.</li>
+            <li><strong>Fix:</strong> At the start of <code>__add__</code> and <code>__mul__</code>, wrap non-<code>Value</code> operands:
+              <code>other = other if isinstance(other, Value) else Value(other)</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Handling Reverse Operands (<code>2 * a</code>, <code>1 + a</code>):</strong>
+          <ul>
+            <li><code>2 * a</code> tries <code>(2).__mul__(a)</code>, which fails because Python's <code>int</code> does not know about <code>Value</code>.</li>
+            <li><strong>Fix:</strong> Define <code>__rmul__(self, other)</code> (fallback method) returning <code>self * other</code> (and similarly <code>__radd__</code> in full Micrograd).</li>
+          </ul>
+        </li>
+        <li><strong>Exponentiation (<code>exp</code>):</strong>
+          <ul>
+            <li>Forward: $t = e^x = \text{math.exp}(x)$.</li>
+            <li>Backward: Since $\frac{d}{dx}e^x = e^x = \text{out.data}$, <code>self.grad += out.data * out.grad</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Constant Power (<code>__pow__</code>) &amp; Division (<code>__truediv__</code>):</strong>
+          <ul>
+            <li>Rather than writing a separate division derivative, note that $\frac{a}{b} = a \cdot b^{-1}$ is a special case of raising to a constant power $x^k$.</li>
+            <li>Assert <code>isinstance(other, (int, float))</code> (only constant exponents supported; variable exponents would require a different formula).</li>
+            <li>Backward (Power Rule $\frac{d}{dx}x^k = k x^{k-1}$): <code>self.grad += other * (self.data ** (other - 1)) * out.grad</code>.</li>
+            <li>Division becomes a one-liner: <code>def __truediv__(self, other): return self * other**-1</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Negation (<code>__neg__</code>) &amp; Subtraction (<code>__sub__</code>):</strong>
+          <ul>
+            <li>Built directly from existing ops: <code>__neg__</code> returns <code>self * -1</code>, and <code>__sub__</code> returns <code>self + (-other)</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Verification on the 2D Neuron:</strong>
+          <ul>
+            <li>Replacing <code>o = n.tanh()</code> with <code>e = (2*n).exp(); o = (e - 1) / (e + 1)</code> produces a much larger graph, yet yields the exact same output (<code>0.7071</code>) and exact same leaf gradients (<code>w2: 0.0, x2: 0.5, w1: 1.0, x1: -1.5</code>).</li>
+          </ul>
+        </li>
+      </ul>
+      <pre>class Value:
+    def __init__(self, data, _children=(), _op='', label=''):
+        self.data = data
+        self.grad = 0.0
+        self._backward = lambda: None
+        self._prev = set(_children)
+        self._op = _op
+        self.label = label
+
+    def __repr__(self):
+        return f"Value(data={self.data})"
+
+    def __add__(self, other):
+        other = other if isinstance(other, Value) else Value(other)
+        out = Value(self.data + other.data, (self, other), '+')
+        def _backward():
+            self.grad += 1.0 * out.grad
+            other.grad += 1.0 * out.grad
+        out._backward = _backward
+        return out
+
+    def __mul__(self, other):
+        other = other if isinstance(other, Value) else Value(other)
+        out = Value(self.data * other.data, (self, other), '*')
+        def _backward():
+            self.grad += other.data * out.grad
+            other.grad += self.data * out.grad
+        out._backward = _backward
+        return out
+
+    def __pow__(self, other):
+        assert isinstance(other, (int, float)), "only supporting int/float powers for now"
+        out = Value(self.data**other, (self,), f'**{other}')
+        def _backward():
+            self.grad += other * (self.data ** (other - 1)) * out.grad
+        out._backward = _backward
+        return out
+
+    def __rmul__(self, other): return self * other
+    def __truediv__(self, other): return self * other**-1
+    def __neg__(self): return self * -1
+    def __sub__(self, other): return self + (-other)
+    def __radd__(self, other): return self + other
+
+    def tanh(self):
+        x = self.data
+        t = (math.exp(2*x) - 1) / (math.exp(2*x) + 1)
+        out = Value(t, (self,), 'tanh')
+        def _backward():
+            self.grad += (1 - t**2) * out.grad
+        out._backward = _backward
+        return out
+
+    def exp(self):
+        x = self.data
+        out = Value(math.exp(x), (self,), 'exp')
+        def _backward():
+            self.grad += out.data * out.grad
+        out._backward = _backward
+        return out
+
+    def backward(self):
+        topo, visited = [], set()
+        def build_topo(v):
+            if v not in visited:
+                visited.add(v)
+                for child in v._prev:
+                    build_topo(child)
+                topo.append(v)
+        build_topo(self)
+        self.grad = 1.0
+        for node in reversed(topo):
+            node._backward()</pre>
+    </section>
+
+    <!-- SECTION 11 -->
+    <section class="card" id="sec-pytorch">
+      <h2>11. Doing the Same Thing in PyTorch: Comparison <span class="ts-badge">[01:39:31]</span></h2>
+      <ul>
+        <li>Micrograd's API was deliberately modeled after PyTorch. Here is the exact same 2D neuron in PyTorch:
+          <pre>import torch
+
+x1 = torch.Tensor([2.0]).double();                x1.requires_grad = True
+x2 = torch.Tensor([0.0]).double();                x2.requires_grad = True
+w1 = torch.Tensor([-3.0]).double();               w1.requires_grad = True
+w2 = torch.Tensor([1.0]).double();                w2.requires_grad = True
+b  = torch.Tensor([6.8813735870195432]).double(); b.requires_grad  = True
+
+n = x1*w1 + x2*w2 + b
+o = torch.tanh(n)
+print(o.data.item())
+o.backward()
+print('x2', x2.grad.item(), 'w2', w2.grad.item(), 'x1', x1.grad.item(), 'w1', w1.grad.item())</pre>
+        </li>
+        <li><strong>Important PyTorch Details Explained:</strong>
+          <ul>
+            <li><strong>Tensors vs. Scalars:</strong> PyTorch operates on n-dimensional tensors (e.g., 2&times;3 arrays) so operations execute in parallel. A 1-element tensor is just a special case.</li>
+            <li><strong><code>.double()</code>:</strong> PyTorch tensors default to <code>float32</code> (single precision); casting to <code>.double()</code> uses <code>float64</code> to match standard Python floats identically.</li>
+            <li><strong><code>requires_grad = True</code>:</strong> By default, PyTorch sets <code>requires_grad = False</code> on leaf tensors for efficiency (most leaf inputs are fixed data that don't need gradients).</li>
+            <li><strong><code>.item()</code>:</strong> Extracts a raw Python scalar from a 1-element tensor.</li>
+            <li><strong>Result:</strong> PyTorch outputs the exact same forward value (<code>0.7071067</code>) and exact same gradients (<code>x2: 0.5, w2: 0.0, x1: -1.5, w1: 1.0</code>).</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 12 -->
+    <section class="card" id="sec-nn-lib">
+      <h2>12. Building a Neural Network Library (MLP) in Micrograd <span class="ts-badge">[01:43:55]</span></h2>
+      <p>Following PyTorch's modular design, we compose a Multi-Layer Perceptron (MLP) from three tiny classes:</p>
+      <ul>
+        <li><strong>1. <code>Neuron(nin)</code>:</strong>
+          <ul>
+            <li>Initializes <code>nin</code> random weights <code>self.w</code> and 1 bias <code>self.b</code> uniformly in $[-1, 1]$ as <code>Value</code> objects.</li>
+            <li><code>__call__(self, x)</code>: Enables calling <code>n(x)</code> directly. Computes dot product plus bias using <code>sum((wi*xi for wi, xi in zip(self.w, x)), self.b)</code> (starting the sum at <code>self.b</code> avoids an unnecessary <code>+ 0</code> node) and returns <code>act.tanh()</code>.</li>
+          </ul>
+        </li>
+        <li><strong>2. <code>Layer(nin, nout)</code>:</strong>
+          <ul>
+            <li>A list of <code>nout</code> independent <code>Neuron(nin)</code> objects (neurons within the same layer are not connected to each other; all connect to every input).</li>
+            <li><code>__call__(self, x)</code>: Evaluates every neuron on <code>x</code>. Returns a single scalar <code>outs[0]</code> if <code>len(outs) == 1</code>, otherwise returns the list <code>outs</code>.</li>
+          </ul>
+        </li>
+        <li><strong>3. <code>MLP(nin, nouts)</code>:</strong>
+          <ul>
+            <li>Takes input dimension <code>nin</code> and a list of layer sizes <code>nouts</code> (e.g., <code>MLP(3, [4, 4, 1])</code> = 3 inputs &rarr; 4 hidden &rarr; 4 hidden &rarr; 1 output).</li>
+            <li>Constructs <code>sz = [nin] + nouts</code> and chains consecutive pairs into <code>Layer(sz[i], sz[i+1])</code>.</li>
+            <li><code>__call__(self, x)</code>: Passes <code>x</code> sequentially through each layer.</li>
+          </ul>
+        </li>
+      </ul>
+      <pre>class Neuron:
+    def __init__(self, nin):
+        self.w = [Value(random.uniform(-1, 1)) for _ in range(nin)]
+        self.b = Value(random.uniform(-1, 1))
+
+    def __call__(self, x):
+        act = sum((wi * xi for wi, xi in zip(self.w, x)), self.b)
+        return act.tanh()
+
+    def parameters(self):
+        return self.w + [self.b]
+
+class Layer:
+    def __init__(self, nin, nout):
+        self.neurons = [Neuron(nin) for _ in range(nout)]
+
+    def __call__(self, x):
+        outs = [n(x) for n in self.neurons]
+        return outs[0] if len(outs) == 1 else outs
+
+    def parameters(self):
+        return [p for neuron in self.neurons for p in neuron.parameters()]
+
+class MLP:
+    def __init__(self, nin, nouts):
+        sz = [nin] + nouts
+        self.layers = [Layer(sz[i], sz[i+1]) for i in range(len(nouts))]
+
+    def __call__(self, x):
+        for layer in self.layers:
+            x = layer(x)
+        return x
+
+    def parameters(self):
+        return [p for layer in self.layers for p in layer.parameters()]</pre>
+    </section>
+
+    <!-- SECTION 13 -->
+    <section class="card" id="sec-dataset-loss">
+      <h2>13. Tiny Dataset, Loss Function &amp; Collecting Parameters <span class="ts-badge">[01:51:04]</span></h2>
+      <ul>
+        <li><strong>Toy Binary Classification Dataset:</strong>
+          <ul>
+            <li>4 input vectors (3D each): <code>xs = [[2.0, 3.0, -1.0], [3.0, -1.0, 0.5], [0.5, 1.0, 1.0], [1.0, 1.0, -1.0]]</code>.</li>
+            <li>4 desired targets: <code>ys = [1.0, -1.0, -1.0, 1.0]</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Defining the Loss Function:</strong>
+          <ul>
+            <li><strong>Purpose:</strong> Measure total network error with a <strong>single scalar number</strong>. High loss = bad predictions; zero loss = every prediction matches its target exactly.</li>
+            <li><strong>Squared Error Loss</strong> (referred to as Mean Squared Error loss in the lecture):
+              <div class="box box-formula">
+                $$\mathcal{L} = \sum_{i} \left(y_{\text{pred}}^{(i)} - y_{\text{gt}}^{(i)}\right)^2$$
+              </div>
+            </li>
+            <li>Squaring ensures every error is non-negative regardless of sign (absolute value would also discard sign) and equals $0$ if and only if $y_{\text{pred}} = y_{\text{gt}}$.</li>
+            <li>In Python: <code>loss = sum((yout - ygt)**2 for ygt, yout in zip(ys, ypred))</code>.</li>
+            <li><strong>What <code>loss.backward()</code> Does:</strong> Backpropagates through all 4 forward passes of the MLP simultaneously—filling <code>.grad</code> on every single weight and bias (as well as the fixed input data, whose gradients we ignore).</li>
+          </ul>
+        </li>
+        <li><strong>Collecting All Parameters (<code>parameters()</code>) <span class="ts-badge">[01:57:56]</span>:</strong>
+          <ul>
+            <li>Mirrors PyTorch's <code>nn.Module.parameters()</code> so we can iterate over every tunable scalar in one flat list.</li>
+            <li>For <code>MLP(3, [4, 4, 1])</code>, <code>len(n.parameters())</code> is <strong>41 parameters</strong>:
+              <ul>
+                <li>Layer 1: $(3 \text{ weights} + 1 \text{ bias}) \times 4 = 16$</li>
+                <li>Layer 2: $(4 \text{ weights} + 1 \text{ bias}) \times 4 = 20$</li>
+                <li>Layer 3: $(4 \text{ weights} + 1 \text{ bias}) \times 1 = 5$</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 14 -->
+    <section class="card" id="sec-grad-descent">
+      <h2>14. Gradient Descent, Training Loop &amp; the <code>zero_grad</code> Bug <span class="ts-badge">[02:01:12]</span></h2>
+
+      <div class="diagram-wrap">
+        <svg width="820" height="90" viewBox="0 0 820 90" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="4-step gradient descent training loop">
+          <defs>
+            <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0056b3" />
+            </marker>
+          </defs>
+          <rect x="10" y="18" width="175" height="52" rx="8" fill="#e8f1fb" stroke="#0056b3" stroke-width="1.5"/>
+          <text x="97" y="40" text-anchor="middle" font-size="12" font-weight="bold" fill="#0056b3">1. Forward Pass</text>
+          <text x="97" y="57" text-anchor="middle" font-size="11" fill="#333">Compute ypred &amp; loss</text>
+
+          <line x1="185" y1="44" x2="215" y2="44" stroke="#0056b3" stroke-width="2" marker-end="url(#arr2)"/>
+
+          <rect x="218" y="18" width="175" height="52" rx="8" fill="#fdedec" stroke="#c0392b" stroke-width="1.5"/>
+          <text x="305" y="40" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b">2. Zero Grads</text>
+          <text x="305" y="57" text-anchor="middle" font-size="11" fill="#333">p.grad = 0.0 for all p</text>
+
+          <line x1="393" y1="44" x2="423" y2="44" stroke="#0056b3" stroke-width="2" marker-end="url(#arr2)"/>
+
+          <rect x="426" y="18" width="175" height="52" rx="8" fill="#fdf2e9" stroke="#d35400" stroke-width="1.5"/>
+          <text x="513" y="40" text-anchor="middle" font-size="12" font-weight="bold" fill="#d35400">3. Backward Pass</text>
+          <text x="513" y="57" text-anchor="middle" font-size="11" fill="#333">loss.backward()</text>
+
+          <line x1="601" y1="44" x2="631" y2="44" stroke="#0056b3" stroke-width="2" marker-end="url(#arr2)"/>
+
+          <rect x="634" y="18" width="175" height="52" rx="8" fill="#eafaf1" stroke="#27ae60" stroke-width="1.5"/>
+          <text x="721" y="40" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e8449">4. Update (SGD)</text>
+          <text x="721" y="57" text-anchor="middle" font-size="11" fill="#333">p.data += -lr * p.grad</text>
+        </svg>
+        <div class="diagram-caption">Figure 2: The 4-step iterative training loop repeated for each optimization step.</div>
+      </div>
+
+      <ul>
+        <li><strong>The Gradient Descent Update Rule:</strong>
+          <div class="box box-formula">
+            $$p.\text{data} \leftarrow p.\text{data} - \eta \cdot p.\text{grad}$$
+          </div>
+          <ul>
+            <li><strong>Why the Negative Sign?</strong> The gradient vector points in the direction of <em>increasing</em> loss. Because we want to <strong>minimize</strong> loss, we step in the <em>opposite</em> direction (<code>-lr * p.grad</code>).</li>
+            <li><em>Concrete sign check from lecture:</em> A weight had <code>data = 0.854</code> and a negative gradient. Stepping by <code>-0.01 * grad</code> increased it to <code>0.857</code>, which lowered the loss from <code>4.84</code> to <code>4.36</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Learning Rate ($\eta$) Sensitivity:</strong>
+          <ul>
+            <li><strong>Too low</strong> (e.g., <code>0.01</code>): Convergence is very slow.</li>
+            <li><strong>Too high</strong> (e.g., <code>0.1</code>): Gradients only describe the <em>local</em> slope; stepping too far oversteps into a completely different region of the loss landscape, causing instability or loss explosion.</li>
+            <li>Tuning the learning rate is a subtle art (e.g., <code>0.05</code> gave smooth, controlled convergence here).</li>
+          </ul>
+        </li>
+      </ul>
+
+      <div class="box box-bug">
+        <div class="box-title">Classic Neural Net Bug #3: Forgetting <code>zero_grad()</code> Before <code>backward()</code></div>
+        <ul>
+          <li>Because every <code>_backward</code> uses <code>+=</code> (to handle multi-use nodes), gradients from iteration $t$ remain stored in <code>p.grad</code> and get <strong>added onto</strong> iteration $t+1$'s gradients unless explicitly reset to <code>0.0</code>!</li>
+          <li><strong>Why the buggy loop still "worked" here:</strong> The 4-example problem is so easy that accumulating stale gradients accidentally acted like a huge effective step size, making it converge fast.</li>
+          <li><strong>Key Lesson:</strong> Neural networks can silently hide bugs and still appear to train on toy problems—only to fail badly on real, complex tasks. Always flush <code>p.grad = 0.0</code> before every <code>loss.backward()</code>.</li>
+        </ul>
+      </div>
+
+      <pre>for k in range(20):
+    # 1. Forward pass
+    ypred = [n(x) for x in xs]
+    loss = sum((yout - ygt)**2 for ygt, yout in zip(ys, ypred))
+
+    # 2. Zero gradients (CRITICAL!)
+    for p in n.parameters():
+        p.grad = 0.0
+
+    # 3. Backward pass
+    loss.backward()
+
+    # 4. Update parameters
+    for p in n.parameters():
+        p.data += -0.05 * p.grad
+
+    print(k, loss.data)</pre>
+    </section>
+
+    <!-- SECTION 15 -->
+    <section class="card" id="sec-modern-nets">
+      <h2>15. Summary &amp; Scaling to Modern Neural Networks <span class="ts-badge">[02:14:03]</span></h2>
+      <ul>
+        <li><strong>The Universal Training Recipe:</strong>
+          <ol>
+            <li>Define a neural network (a mathematical expression taking input data and tunable parameters).</li>
+            <li>Attach a <strong>loss function</strong> designed so that low loss corresponds to desired behavior.</li>
+            <li>Run <strong>backpropagation</strong> on the loss to obtain gradients for every parameter.</li>
+            <li>Iteratively apply <strong>gradient descent</strong> to minimize the loss.</li>
+          </ol>
+        </li>
+        <li><strong>From 41 Parameters to GPT (Hundreds of Billions / Trillions):</strong>
+          <ul>
+            <li>The underlying principles—forward pass, loss, backpropagation, gradient descent—are <strong>fundamentally identical</strong>.</li>
+            <li>Training huge networks on internet-scale text to predict the next word yields remarkable <strong>emergent properties</strong>.</li>
+            <li>Key practical upgrades in modern LLMs (mentioned at a high level):
+              <ul>
+                <li>More sophisticated architectures (e.g., Transformers instead of tiny MLPs).</li>
+                <li><strong>Cross-entropy loss</strong> (for next-token prediction) instead of MSE.</li>
+                <li>More advanced optimizers beyond vanilla SGD, plus tensorized GPU execution.</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 16 -->
+    <section class="card" id="sec-repo-walkthrough">
+      <h2>16. Full <code>micrograd</code> Repo Walkthrough &amp; PyTorch Internals <span class="ts-badge">[02:16:46]</span></h2>
+      <ul>
+        <li><strong><code>micrograd/engine.py</code>:</strong>
+          <ul>
+            <li>Nearly identical to what we built, except the repo implements <strong>ReLU</strong> (instead of <code>tanh</code>) as its default nonlinearity.</li>
+            <li>Karpathy chose <code>tanh</code> for the lecture because it is smoother and has a richer local derivative ($1 - t^2$), giving better practice with chain rule calculus.</li>
+          </ul>
+        </li>
+        <li><strong><code>micrograd/nn.py</code>:</strong>
+          <ul>
+            <li>Adds a base <code>Module</code> class (matching PyTorch's <code>nn.Module</code>) that refactors out <code>zero_grad()</code> and a default <code>parameters()</code> method; <code>Neuron</code>, <code>Layer</code>, and <code>MLP</code> all inherit from <code>Module</code>.</li>
+          </ul>
+        </li>
+        <li><strong><code>test/test_engine.py</code>:</strong>
+          <ul>
+            <li>Unit tests run identical expressions in both <code>micrograd</code> and <code>PyTorch</code>, asserting that forward outputs and backward gradients match identically.</li>
+          </ul>
+        </li>
+        <li><strong><code>demo.ipynb</code> (Larger Binary Classification Demo):</strong>
+          <ul>
+            <li>Classifies 2D moon-shaped clusters of red and blue points using a larger MLP and plots the learned decision boundary.</li>
+            <li>Introduces four practical concepts beyond the lecture's 4-point toy example:
+              <ul>
+                <li><strong>Mini-batching:</strong> Sampling a random subset (batch) of data per step instead of forwarding the entire dataset.</li>
+                <li><strong>Max-margin (SVM-style) loss:</strong> An alternative to MSE and binary cross-entropy for binary classification.</li>
+                <li><strong>L2 regularization:</strong> Penalizes large weights to improve generalization and control overfitting.</li>
+                <li><strong>Learning rate decay:</strong> Starting with a higher learning rate and shrinking it over iterations to settle into fine details.</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+        <li><strong>Inspecting Real PyTorch Internals (<code>tanh_backward</code>):</strong>
+          <ul>
+            <li>Searching PyTorch's GitHub for <code>tanh</code> returns 2,800+ results across 406 files—production libraries are complex and optimized for usage, not readability.</li>
+            <li>Deep inside the CPU kernel (<code>BinaryOpsKernel.cpp</code>) and CUDA GPU kernel, stripped of complex-number and <code>bfloat16</code> branches, the core math is literally the exact same one-liner we wrote: <code>a * (1 - b * b)</code> (where <code>b</code> is the <code>tanh</code> output and <code>a</code> is <code>out.grad</code>).</li>
+            <li><strong>Custom PyTorch Functions (<code>torch.autograd.Function</code>):</strong> Anyone can register a new "Lego block" (e.g., Legendre polynomial $P_3$) by implementing just <code>forward()</code> and <code>backward()</code>; PyTorch automatically plugs it into the rest of its autograd graph.</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 17: COMPARISONS -->
+    <section class="card" id="sec-comparisons">
+      <h2>17. Important Comparisons &amp; Distinctions</h2>
+
+      <h3>A. Micrograd vs. PyTorch</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Micrograd (Lecture)</th>
+              <th>PyTorch (Production)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Data Unit</strong></td>
+              <td>Individual scalar <code>Value</code> objects</td>
+              <td>N-dimensional <code>torch.Tensor</code> arrays</td>
+            </tr>
+            <tr>
+              <td><strong>Default Precision</strong></td>
+              <td>Python <code>float</code> (64-bit double)</td>
+              <td><code>float32</code> (single precision; use <code>.double()</code> for 64-bit)</td>
+            </tr>
+            <tr>
+              <td><strong>Leaf Gradients</strong></td>
+              <td>Always tracked on every <code>Value</code></td>
+              <td><code>requires_grad=False</code> by default for efficiency</td>
+            </tr>
+            <tr>
+              <td><strong>Execution &amp; Speed</strong></td>
+              <td>Pure Python (~150 LOC), slow, pedagogical</td>
+              <td>C++/CUDA kernels, massive parallelism on CPU/GPU</td>
+            </tr>
+            <tr>
+              <td><strong>Underlying Math</strong></td>
+              <td>Recursive chain rule on DAG</td>
+              <td><strong>Identical</strong> recursive chain rule on DAG</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>B. Ways of Computing Derivatives</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>How It Works</th>
+              <th>Role in This Lecture</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Symbolic Differentiation</strong></td>
+              <td>Deriving closed-form algebraic expressions on paper</td>
+              <td>Impractical for large neural nets with millions of terms</td>
+            </tr>
+            <tr>
+              <td><strong>Numerical Differentiation</strong></td>
+              <td>Finite difference $\frac{f(x+h)-f(x)}{h}$ for small $h$</td>
+              <td>Used for intuition and inline <em>gradient checking</em>; slow &amp; suffers floating-point error</td>
+            </tr>
+            <tr>
+              <td><strong>Automatic Differentiation (Backprop)</strong></td>
+              <td>Exact local derivatives chained backward through a DAG</td>
+              <td>Core engine of Micrograd &amp; PyTorch; fast, exact, scales to billions of parameters</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>C. Atomic vs. Composite Operations (<code>tanh</code>)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Approach</th>
+              <th>Implementation</th>
+              <th>Trade-off</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Composite <code>tanh()</code></strong></td>
+              <td>Single node with local grad $1 - t^2$</td>
+              <td>Smaller graph, cleaner &amp; faster backprop, requires knowing $\tanh$'s derivative</td>
+            </tr>
+            <tr>
+              <td><strong>Atomic Decomposition</strong></td>
+              <td><code>(e - 1) / (e + 1)</code> using <code>exp</code>, <code>*</code>, <code>+</code>, <code>-</code>, <code>pow</code></td>
+              <td>Larger graph, mathematically identical forward &amp; backward outputs; only needs primitive derivatives</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 18: PRACTICE & INTERVIEW QUESTIONS -->
+    <section class="card" id="sec-qa">
+      <h2>18. Practice &amp; Interview Questions</h2>
+
+      <div class="qa-item">
+        <div class="qa-q">Q1 (Conceptual): What does <code>a.grad = -3.0</code> tell you intuitively about the output $L$?</div>
+        <p class="qa-a"><strong>Answer:</strong> It tells you the local sensitivity (slope) of $L$ with respect to $a$. If you nudge $a$ slightly in the positive direction by a tiny $h$, $L$ will <em>decrease</em> at a rate of $3h$. Therefore, to minimize $L$, you should increase $a$; to maximize $L$, you should decrease $a$.</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">Q2 (Graph Mechanics): How does a <code>+</code> node behave during backpropagation, and why?</div>
+        <p class="qa-a"><strong>Answer:</strong> A <code>+</code> node acts as a <strong>gradient router/distributor</strong>—it passes its upstream gradient unchanged to both of its inputs. Because $\frac{\partial(a+b)}{\partial a} = 1$ and $\frac{\partial(a+b)}{\partial b} = 1$, multiplying by the local derivative simply yields $1 \cdot \text{out.grad}$.</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">Q3 (Debugging / Interview): Why must <code>_backward</code> use <code>+=</code> instead of <code>=</code>, and what second bug does using <code>+=</code> make possible in a training loop?</div>
+        <p class="qa-a"><strong>Answer:</strong> By the multivariable chain rule, if a node is used multiple times in an expression (e.g., <code>b = a + a</code> or branching paths), its total gradient is the <em>sum</em> of gradients flowing from each branch—using <code>=</code> overwrites earlier branches. However, because <code>+=</code> accumulates into <code>.grad</code>, forgetting to reset <code>p.grad = 0.0</code> (<code>zero_grad()</code>) before each training step causes gradients from previous iterations to pile up indefinitely.</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">Q4 (Algorithms): Why is topological sort required before running <code>_backward()</code> across a computation graph?</div>
+        <p class="qa-a"><strong>Answer:</strong> A node cannot propagate its gradient to its children until it has received the <em>complete</em> upstream gradient from all nodes that depend on it. Topological sort orders the DAG so all children precede their parents; iterating in reverse guarantees every parent finishes propagating before any child runs its <code>_backward()</code>.</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">Q5 (Problem Solving): Given $n = x_1 w_1 + x_2 w_2 + b$ and $o = \tanh(n)$, if $x_2 = 0$, what is $\frac{\partial o}{\partial w_2}$ and why?</div>
+        <p class="qa-a"><strong>Answer:</strong> $\frac{\partial o}{\partial w_2} = 0$. By the chain rule, the local derivative of $x_2 w_2$ with respect to $w_2$ is $x_2 = 0$. Intuitively, multiplying $w_2$ by zero completely blocks $w_2$ from affecting $n$ or $o$, so nudging $w_2$ produces zero change in the output.</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">Q6 (Architecture Calculation): How many tunable parameters are in <code>MLP(3, [4, 4, 1])</code>?</div>
+        <p class="qa-a"><strong>Answer:</strong> <strong>41 parameters</strong>. Layer 1 has $4 \times (3 + 1) = 16$, Layer 2 has $4 \times (4 + 1) = 20$, and Layer 3 has $1 \times (4 + 1) = 5$; total $= 16 + 20 + 5 = 41$.</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">Q7 (Supplementary — Beyond Lecture) <span class="orange-badge">Supplementary</span>: What happens to gradients in a deep network if many neurons enter the flat saturation regions of $\tanh$ (where $|n|$ is very large)?</div>
+        <p class="qa-a"><strong>Answer:</strong> When $|n|$ is large, $\tanh(n) \approx \pm 1$, so its local derivative $1 - \tanh^2(n) \approx 0$. Multiplying by $\approx 0$ during backpropagation kills the upstream gradient flowing to earlier layers—a phenomenon known as the <strong>vanishing gradient problem</strong>.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 19: QUICK REVISION & CHEAT SHEET -->
+    <section class="card" id="sec-cheatsheet">
+      <h2>19. Quick Revision &amp; Cheat Sheet</h2>
+
+      <h3>Local Derivative Rules in Micrograd</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Operation</th>
+              <th>Forward Formula</th>
+              <th>Local Derivative(s)</th>
+              <th>Backward Accumulation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Addition</td>
+              <td>$z = a + b$</td>
+              <td>$\frac{\partial z}{\partial a} = 1,\; \frac{\partial z}{\partial b} = 1$</td>
+              <td><code>a.grad += out.grad</code>; <code>b.grad += out.grad</code></td>
+            </tr>
+            <tr>
+              <td>Multiplication</td>
+              <td>$z = a \cdot b$</td>
+              <td>$\frac{\partial z}{\partial a} = b,\; \frac{\partial z}{\partial b} = a$</td>
+              <td><code>a.grad += b.data * out.grad</code>; <code>b.grad += a.data * out.grad</code></td>
+            </tr>
+            <tr>
+              <td>Constant Power</td>
+              <td>$z = a^k$ ($k \in \mathbb{R}$)</td>
+              <td>$\frac{\partial z}{\partial a} = k a^{k-1}$</td>
+              <td><code>a.grad += k * (a.data**(k-1)) * out.grad</code></td>
+            </tr>
+            <tr>
+              <td>Exponential</td>
+              <td>$z = e^a$</td>
+              <td>$\frac{\partial z}{\partial a} = e^a = z$</td>
+              <td><code>a.grad += out.data * out.grad</code></td>
+            </tr>
+            <tr>
+              <td>Hyperbolic Tangent</td>
+              <td>$z = \tanh(a)$</td>
+              <td>$\frac{\partial z}{\partial a} = 1 - z^2$</td>
+              <td><code>a.grad += (1 - out.data**2) * out.grad</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Derived Operations (Zero New Backward Code Needed)</h3>
+      <ul>
+        <li><strong>Negation:</strong> <code>-a</code> $\equiv$ <code>a * -1</code></li>
+        <li><strong>Subtraction:</strong> <code>a - b</code> $\equiv$ <code>a + (-b)</code></li>
+        <li><strong>Division:</strong> <code>a / b</code> $\equiv$ <code>a * (b**-1)</code></li>
+      </ul>
+
+      <h3>Essential Reminders &amp; Common Pitfalls</h3>
+      <ul>
+        <li><strong>Chain Rule:</strong> $\frac{dz}{dx} = \frac{dz}{dy} \cdot \frac{dy}{dx}$ (multiply local derivative by upstream gradient).</li>
+        <li><strong>Root Initialization:</strong> Always set <code>root.grad = 1.0</code> before traversing reversed topological order.</li>
+        <li><strong>Accumulate, Don't Overwrite:</strong> Always use <code>+=</code> inside <code>_backward()</code> for multi-use nodes.</li>
+        <li><strong>Always <code>zero_grad()</code>:</strong> Reset <code>p.grad = 0.0</code> for all parameters before every <code>loss.backward()</code>.</li>
+        <li><strong>Descent Sign:</strong> Minimize loss via <code>p.data += -lr * p.grad</code> (negative sign).</li>
+      </ul>
+    </section>
+
+    <!-- SECTION 20: COVERAGE CHECKLIST -->
+    <section class="card" id="sec-checklist">
+      <h2>20. Revision Coverage Checklist</h2>
+      <div class="progress-bar-wrap">
+        Completed: <strong id="check-count">0</strong> / <strong id="check-total">0</strong> topics
+      </div>
+      <ul class="checklist" id="revision-checklist">
+        <li><input type="checkbox" id="c1"><label for="c1">Micrograd overview &amp; scalar vs. tensor autograd</label></li>
+        <li><input type="checkbox" id="c2"><label for="c2">1D derivative intuition &amp; numerical approximation</label></li>
+        <li><input type="checkbox" id="c3"><label for="c3">Multi-input partial derivatives ($d = ab + c$)</label></li>
+        <li><input type="checkbox" id="c4"><label for="c4"><code>Value</code> class attributes (<code>data</code>, <code>grad</code>, <code>_prev</code>, <code>_op</code>)</label></li>
+        <li><input type="checkbox" id="c5"><label for="c5">Manual backprop #1 &amp; chain rule intuition</label></li>
+        <li><input type="checkbox" id="c6"><label for="c6">Manual backprop #2 through a 2D <code>tanh</code> neuron</label></li>
+        <li><input type="checkbox" id="c7"><label for="c7">Automating <code>_backward</code> closures per operation</label></li>
+        <li><input type="checkbox" id="c8"><label for="c8">Topological sort &amp; full-graph <code>backward()</code></label></li>
+        <li><input type="checkbox" id="c9"><label for="c9">Multi-use variable bug &amp; <code>+=</code> gradient accumulation</label></li>
+        <li><input type="checkbox" id="c10"><label for="c10">Decomposing <code>tanh</code>, <code>exp</code>, <code>pow</code>, <code>/</code>, <code>-</code>, <code>__rmul__</code></label></li>
+        <li><input type="checkbox" id="c11"><label for="c11">PyTorch API comparison (<code>double</code>, <code>requires_grad</code>)</label></li>
+        <li><input type="checkbox" id="c12"><label for="c12"><code>Neuron</code>, <code>Layer</code>, <code>MLP</code> &amp; <code>parameters()</code></label></li>
+        <li><input type="checkbox" id="c13"><label for="c13">Squared error loss &amp; gradient descent update rule</label></li>
+        <li><input type="checkbox" id="c14"><label for="c14">4-step training loop &amp; fixing the <code>zero_grad</code> bug</label></li>
+        <li><input type="checkbox" id="c15"><label for="c15">Scaling to modern nets, repo walkthrough &amp; PyTorch kernels</label></li>
+      </ul>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      const boxes = document.querySelectorAll('#revision-checklist input[type="checkbox"]');
+      const countEl = document.getElementById('check-count');
+      const totalEl = document.getElementById('check-total');
+      totalEl.textContent = boxes.length;
+
+      function updateCount() {
+        let checked = 0;
+        boxes.forEach(b => { if (b.checked) checked++; });
+        countEl.textContent = checked;
+      }
+
+      boxes.forEach(b => b.addEventListener('change', updateCount));
+      updateCount();
+    })();
+  </script>
+</body>
+</html>

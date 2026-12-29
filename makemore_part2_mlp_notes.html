@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Building makemore Part 2: MLP — Comprehensive Study Notes</title>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    :root {
+      --bg-page: #f8f9fa;
+      --bg-card: #ffffff;
+      --primary-blue: #0056b3;
+      --primary-blue-light: #e8f1fa;
+      --accent-orange: #d35400;
+      --accent-orange-light: #fdf2e9;
+      --badge-green: #27ae60;
+      --badge-green-light: #eafaf1;
+      --text-main: #212529;
+      --text-muted: #5a6268;
+      --border-light: #dee2e6;
+      --code-bg: #1e1e2e;
+      --code-text: #cdd6f4;
+      --timestamp-bg: #e9ecef;
+      --timestamp-text: #495057;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 60px;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.68;
+      font-size: 16px;
+    }
+
+    .container {
+      max-width: 950px;
+      margin: 0 auto;
+    }
+
+    /* Header Card */
+    .lecture-header {
+      background-color: var(--bg-card);
+      border-top: 5px solid var(--primary-blue);
+      border-radius: 10px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    .course-tag {
+      display: inline-block;
+      background-color: var(--primary-blue-light);
+      color: var(--primary-blue);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    .lecture-header h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      color: #111827;
+      line-height: 1.25;
+    }
+
+    .lecture-subtitle {
+      margin: 0 0 18px;
+      font-size: 1.05rem;
+      color: var(--text-muted);
+    }
+
+    .meta-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .meta-item strong {
+      color: var(--text-main);
+    }
+
+    .meta-item a {
+      color: var(--primary-blue);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .meta-item a:hover {
+      text-decoration: underline;
+    }
+
+    /* Content Cards */
+    .card {
+      background-color: var(--bg-card);
+      border-radius: 10px;
+      padding: 26px 32px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Headings */
+    h2 {
+      margin-top: 0;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--primary-blue-light);
+      color: var(--primary-blue);
+      font-size: 1.45rem;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    h3 {
+      margin-top: 22px;
+      margin-bottom: 10px;
+      color: #1f2937;
+      font-size: 1.15rem;
+    }
+
+    h4 {
+      margin-top: 16px;
+      margin-bottom: 8px;
+      color: var(--primary-blue);
+      font-size: 1rem;
+    }
+
+    /* Timestamp Badge */
+    .ts {
+      display: inline-block;
+      background-color: var(--timestamp-bg);
+      color: var(--timestamp-text);
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 12px;
+      vertical-align: middle;
+    }
+
+    /* Badges */
+    .badge-green {
+      display: inline-block;
+      background-color: var(--badge-green);
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .badge-orange {
+      display: inline-block;
+      background-color: var(--accent-orange);
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    /* Table of Contents */
+    .toc-list {
+      margin: 0;
+      padding-left: 20px;
+      columns: 1;
+    }
+
+    .toc-list li {
+      margin-bottom: 6px;
+    }
+
+    .toc-list a {
+      color: var(--primary-blue);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .toc-list a:hover {
+      text-decoration: underline;
+      color: var(--accent-orange);
+    }
+
+    .toc-sub {
+      margin-top: 4px;
+      margin-bottom: 8px;
+      padding-left: 20px;
+      list-style-type: circle;
+      font-size: 0.93rem;
+    }
+
+    /* Lists */
+    ul, ol {
+      margin-top: 6px;
+      margin-bottom: 14px;
+      padding-left: 24px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    ul ul {
+      list-style-type: circle;
+      margin-top: 4px;
+      margin-bottom: 6px;
+    }
+
+    ul ul ul {
+      list-style-type: square;
+    }
+
+    /* Inline Code */
+    code {
+      font-family: Consolas, 'Fira Code', 'Courier New', monospace;
+      background-color: #eef2f7;
+      color: #c0392b;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+
+    /* Code Blocks */
+    pre {
+      background-color: var(--code-bg);
+      color: var(--code-text);
+      padding: 16px 18px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: Consolas, 'Fira Code', 'Courier New', monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      margin: 14px 0;
+      border-left: 4px solid var(--primary-blue);
+    }
+
+    pre code {
+      background: none;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    /* Callout Boxes */
+    .box {
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 14px 0;
+      border-left: 4px solid;
+    }
+
+    .box-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+    }
+
+    .box-def {
+      background-color: var(--primary-blue-light);
+      border-color: var(--primary-blue);
+    }
+
+    .box-def .box-title {
+      color: var(--primary-blue);
+    }
+
+    .box-example {
+      background-color: #f4f6f9;
+      border-color: #4a6fa5;
+    }
+
+    .box-example .box-title {
+      color: #2c4a70;
+    }
+
+    .box-takeaway {
+      background-color: var(--badge-green-light);
+      border-color: var(--badge-green);
+    }
+
+    .box-takeaway .box-title {
+      color: #1e8449;
+    }
+
+    .box-warning {
+      background-color: var(--accent-orange-light);
+      border-color: var(--accent-orange);
+    }
+
+    .box-warning .box-title {
+      color: var(--accent-orange);
+    }
+
+    .box-formula {
+      background-color: #fafafa;
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--primary-blue);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 14px 0;
+      overflow-x: auto;
+    }
+
+    .box-supp {
+      background-color: #f8f5ff;
+      border-color: #6c5ce7;
+    }
+
+    .box-supp .box-title {
+      color: #5243c2;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 14px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.93rem;
+      min-width: 520px;
+    }
+
+    th, td {
+      border: 1px solid var(--border-light);
+      padding: 10px 13px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background-color: var(--primary-blue);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) td {
+      background-color: #f9fbfd;
+    }
+
+    /* Diagrams */
+    .diagram-box {
+      background-color: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 16px;
+      margin: 16px 0;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    .diagram-caption {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-style: italic;
+    }
+
+    /* Split Bar */
+    .split-bar {
+      display: flex;
+      width: 100%;
+      height: 38px;
+      border-radius: 6px;
+      overflow: hidden;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #ffffff;
+      margin: 12px 0;
+    }
+
+    .split-train {
+      width: 80%;
+      background-color: var(--primary-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .split-dev {
+      width: 10%;
+      background-color: var(--accent-orange);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .split-test {
+      width: 10%;
+      background-color: var(--badge-green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Q&A Styling */
+    .qa-item {
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      background-color: #fcfdff;
+    }
+
+    .qa-q {
+      font-weight: 700;
+      color: #1a252f;
+      margin-bottom: 8px;
+    }
+
+    .qa-a {
+      margin: 0;
+      color: var(--text-main);
+    }
+
+    /* Cheat Sheet Grid */
+    .cheat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .cheat-card {
+      background-color: #f9fbfd;
+      border: 1px solid var(--border-light);
+      border-top: 3px solid var(--primary-blue);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .cheat-card h4 {
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+
+    /* Checklist */
+    .checklist {
+      list-style: none;
+      padding-left: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 8px 18px;
+    }
+
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      background-color: #f9fbfd;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #e9ecef;
+      margin-bottom: 0;
+      font-size: 0.93rem;
+    }
+
+    .checklist input[type="checkbox"] {
+      margin-top: 4px;
+      accent-color: var(--badge-green);
+      cursor: pointer;
+    }
+
+    /* Responsive */
+    @media (max-width: 680px) {
+      body {
+        padding: 12px 10px 40px;
+      }
+      .lecture-header, .card {
+        padding: 18px 16px;
+      }
+      .lecture-header h1 {
+        font-size: 1.55rem;
+      }
+      h2 {
+        font-size: 1.25rem;
+      }
+      .split-bar {
+        font-size: 0.74rem;
+      }
+    }
+
+    /* Print Friendly */
+    @media print {
+      body {
+        background-color: #ffffff;
+        padding: 0;
+        font-size: 11pt;
+      }
+      .card, .lecture-header {
+        box-shadow: none;
+        border: 1px solid #cccccc;
+        page-break-inside: avoid;
+      }
+      pre {
+        background-color: #f4f4f4 !important;
+        color: #111111 !important;
+        border: 1px solid #cccccc;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      a {
+        color: #000000;
+        text-decoration: none;
+      }
+      .ts {
+        border: 1px solid #999999;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- A. PROFESSIONAL LECTURE HEADER -->
+    <header class="lecture-header" id="top">
+      <div class="course-tag">Neural Networks: Zero to Hero &bull; Deep Learning &amp; NLP</div>
+      <h1>Building makemore Part 2: Multilayer Perceptron (MLP)</h1>
+      <p class="lecture-subtitle">
+        Implementing a character-level Multilayer Perceptron language model based on Bengio et al. (2003), alongside core machine learning foundations: PyTorch tensor internals, numerical stability in cross-entropy, mini-batch gradient descent, learning rate tuning, dataset splits, and diagnosing underfitting vs. overfitting.
+      </p>
+      <div class="meta-grid">
+        <div class="meta-item"><strong>Instructor:</strong> Andrej Karpathy</div>
+        <div class="meta-item"><strong>Lecture:</strong> makemore Part 2</div>
+        <div class="meta-item"><strong>Duration:</strong> 01:15:40</div>
+        <div class="meta-item"><strong>Published:</strong> September 12, 2022</div>
+        <div class="meta-item"><strong>Source Video:</strong> <a href="https://www.youtube.com/watch?v=TCH_1BHY58I" target="_blank" rel="noopener">YouTube Lecture</a></div>
+      </div>
+    </header>
+
+    <!-- B. CLICKABLE TABLE OF CONTENTS -->
+    <nav class="card" aria-label="Table of Contents">
+      <h2>Table of Contents</h2>
+      <ol class="toc-list">
+        <li><a href="#sec-intro">1. Introduction &amp; Limitations of the Bigram Model</a></li>
+        <li><a href="#sec-bengio">2. Bengio et al. (2003) MLP Language Model Walkthrough</a>
+          <ul class="toc-sub">
+            <li><a href="#sub-embeddings-intuition">Distributed Word Embeddings &amp; Generalization Intuition</a></li>
+            <li><a href="#sub-paper-arch">Neural Network Architecture Diagram &amp; Parameters</a></li>
+          </ul>
+        </li>
+        <li><a href="#sec-dataset">3. Building the Training Dataset (Context Window &amp; Rolling Block Size)</a></li>
+        <li><a href="#sec-lookup">4. Implementing the Embedding Lookup Table ($C$)</a>
+          <ul class="toc-sub">
+            <li><a href="#sub-onehot-equiv">Direct Indexing vs. One-Hot Encoding Equivalence</a></li>
+            <li><a href="#sub-multidim-index">Multi-Dimensional PyTorch Tensor Indexing</a></li>
+          </ul>
+        </li>
+        <li><a href="#sec-hidden">5. Implementing the Hidden Layer &amp; PyTorch Tensor Internals</a>
+          <ul class="toc-sub">
+            <li><a href="#sub-concat-ways">Reshaping Embeddings: <code>cat</code>, <code>unbind</code>, and <code>view</code></a></li>
+            <li><a href="#sub-torch-internals">PyTorch Internals: Storage, Strides, Offset &amp; Zero-Copy Views</a></li>
+            <li><a href="#sub-broadcasting">Nonlinearity ($\tanh$) &amp; Broadcasting Verification</a></li>
+          </ul>
+        </li>
+        <li><a href="#sec-output-loss">6. Output Layer &amp; Negative Log-Likelihood (NLL) Loss</a></li>
+        <li><a href="#sec-cross-entropy">7. Why Use <code>F.cross_entropy</code> Instead of Manual Loss</a></li>
+        <li><a href="#sec-training-loop">8. Setting Up the Training Loop &amp; Overfitting a Single Batch</a></li>
+        <li><a href="#sec-minibatch">9. Full Dataset &amp; Mini-Batch Gradient Descent</a></li>
+        <li><a href="#sec-lr-tuning">10. Learning Rate Range Test &amp; Learning Rate Decay</a></li>
+        <li><a href="#sec-splits">11. Train / Dev / Test Splits &amp; Underfitting vs. Overfitting</a></li>
+        <li><a href="#sec-scaling">12. Scaling Up, Visualizing 2D Embeddings &amp; Removing Bottlenecks</a></li>
+        <li><a href="#sec-sampling">13. Hyperparameter Knobs, Sampling from the Model &amp; Exercises</a></li>
+        <li><a href="#sec-comparisons">14. Important Comparisons &amp; Distinctions</a></li>
+        <li><a href="#sec-questions">15. Practice &amp; Interview Questions</a></li>
+        <li><a href="#sec-cheatsheet">16. Quick Revision &amp; Cheat Sheet</a></li>
+        <li><a href="#sec-checklist">17. Coverage Checklist</a></li>
+      </ol>
+    </nav>
+
+    <!-- C. COMPLETE LECTURE NOTES -->
+
+    <!-- SECTION 1 -->
+    <section class="card" id="sec-intro">
+      <h2>1. Introduction &amp; Limitations of the Bigram Model <span class="ts">[00:00:00]</span></h2>
+      <ul>
+        <li><strong>Recap of Part 1 (Bigram Language Model):</strong>
+          <ul>
+            <li>Previously, we built a bigram character-level language model in two ways: (1) counting character pairs and normalizing rows into probability distributions that sum to 1, and (2) using a simple single-layer linear neural network.</li>
+            <li>The bigram model only looks at <strong>one previous character</strong> to predict the probability distribution of the next character.</li>
+            <li>Because 1 character of context is very limited, the generated outputs did not sound very name-like (achieving a baseline negative log-likelihood loss of <strong>2.45</strong>).</li>
+          </ul>
+        </li>
+        <li><strong>Why Count Tables Fail with Longer Context (Curse of Dimensionality):</strong>
+          <ul>
+            <li>To generate better names, we need to condition on <strong>more previous characters</strong>.</li>
+            <li>However, the size of the lookup/count table grows <strong>exponentially</strong> with context length:
+              <ul>
+                <li><strong>1 character of context:</strong> $27^1 = 27$ possible contexts (rows).</li>
+                <li><strong>2 characters of context:</strong> $27^2 = 729$ possible contexts.</li>
+                <li><strong>3 characters of context:</strong> $27^3 = 19,683$ ($\approx 20,000$) possible contexts.</li>
+              </ul>
+            </li>
+            <li><strong>Resulting Failure:</strong> There are far too many rows and far too few counts per context combination in the dataset, causing the count-based table to explode in size and generalize poorly.</li>
+          </ul>
+        </li>
+      </ul>
+      <div class="box box-takeaway">
+        <div class="box-title">Key Takeaway</div>
+        Exponential growth of discrete context tables motivates moving from simple count-based/bigram models to a <strong>Multilayer Perceptron (MLP)</strong> neural language model.
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section class="card" id="sec-bengio">
+      <h2>2. Bengio et al. (2003) MLP Language Model Walkthrough <span class="ts">[00:01:48]</span></h2>
+      <ul>
+        <li><strong>Historical Context:</strong> The modeling approach follows the influential 19-page paper <em>A Neural Probabilistic Language Model</em> by Bengio et al. (2003). While not strictly the very first neural language model paper, it is widely cited as the foundational work for this architecture.</li>
+        <li><strong>Word-Level vs. Character-Level Adaptation:</strong>
+          <ul>
+            <li>In the paper, the authors build a <strong>word-level</strong> language model with a vocabulary of <strong>17,000 words</strong>.</li>
+            <li>In this lecture, we adopt the exact same architecture and training objective (maximizing log-likelihood of training data), but apply it at the <strong>character level</strong> (vocabulary of <strong>27 characters</strong>).</li>
+          </ul>
+        </li>
+      </ul>
+
+      <h3 id="sub-embeddings-intuition">Distributed Word Embeddings &amp; Generalization Intuition</h3>
+      <ul>
+        <li><strong>Embedding Space:</strong> Each of the 17,000 words is associated with a continuous feature vector—for example, a <strong>30-dimensional vector</strong>. Every word is represented as a point in this crowded 30D space.</li>
+        <li><strong>Learning via Backpropagation:</strong>
+          <ul>
+            <li>Initially, all word vectors are initialized <strong>completely randomly</strong> and spread out across the space.</li>
+            <li>During training, backpropagation tunes these vectors alongside the network weights.</li>
+            <li>Words with similar meanings or synonyms naturally migrate to nearby regions of the embedding space; unrelated words move apart.</li>
+          </ul>
+        </li>
+        <li><strong>Out-of-Distribution Generalization Example (from the Paper):</strong>
+          <ul>
+            <li>Suppose at test time the model encounters the phrase: <em>"a dog was running in a ___"</em>, and this exact sequence <strong>never appeared</strong> in the training set (out-of-distribution).</li>
+            <li>A count-based n-gram model has no basis to predict the next word.</li>
+            <li>An MLP with learned embeddings overcomes this because:
+              <ul>
+                <li>It may have seen <em>"the dog was running in a ___"</em> or <em>"the cat was walking in a ___"</em>.</li>
+                <li>The network learns that <em>"a"</em> and <em>"the"</em> are frequently interchangeable, placing their embedding vectors close together.</li>
+                <li>Similarly, <em>"cat"</em> and <em>"dog"</em> co-occur in similar contexts and share nearby embeddings.</li>
+              </ul>
+            </li>
+            <li>Knowledge transfers smoothly through the continuous embedding space, allowing the model to generalize to novel word combinations.</li>
+          </ul>
+        </li>
+      </ul>
+
+      <h3 id="sub-paper-arch">Neural Network Architecture Diagram &amp; Parameters</h3>
+      <ul>
+        <li><strong>Input Indices:</strong> Take 3 previous words, each represented as an integer index in $[0, 16999]$.</li>
+        <li><strong>Shared Lookup Table ($C$):</strong> A $17,000 \times 30$ matrix. Each index plucks out its corresponding 30D row vector. Critically, matrix $C$ is <strong>shared</strong> across all 3 input word positions. Concatenating the three 30D vectors yields an input layer of $3 \times 30 = 90$ numbers.</li>
+        <li><strong>Hidden Layer:</strong>
+          <ul>
+            <li>Size (e.g., 100 neurons) is a <strong>hyperparameter</strong>—a design choice set by the practitioner rather than learned by gradient descent.</li>
+            <li>Fully connected to all 90 input features, followed by a <strong>$\tanh$ nonlinearity</strong>.</li>
+          </ul>
+        </li>
+        <li><strong>Output Layer:</strong>
+          <ul>
+            <li>Has 17,000 neurons (one per vocabulary word), fully connected to the hidden layer.</li>
+            <li>Because the vocabulary is huge, this layer contains the most parameters and is the <strong>most computationally expensive layer</strong>.</li>
+            <li>Produces 17,000 raw scores called <strong>logits</strong>.</li>
+          </ul>
+        </li>
+        <li><strong>Softmax &amp; Training Objective:</strong>
+          <ul>
+            <li>Logits are exponentiated and normalized to sum to 1, forming a valid probability distribution over the next word.</li>
+            <li>During training, the ground-truth next word's index plucks out its predicted probability; we <strong>maximize the log-likelihood</strong> (equivalently minimize negative log-likelihood) with respect to all parameters: $C$, $W_1, b_1$, and $W_2, b_2$.</li>
+            <li><em>Note:</em> Dashed direct connections shown in the paper's diagram represent an architectural variant skipped in this lecture.</li>
+          </ul>
+        </li>
+      </ul>
+
+      <!-- SVG Diagram: MLP Architecture -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 860 220" width="100%" height="auto" role="img" aria-label="MLP Language Model Architecture Diagram">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#495057"/>
+            </marker>
+          </defs>
+          <!-- Inputs -->
+          <rect x="10" y="35" width="95" height="36" rx="6" fill="#e8f1fa" stroke="#0056b3" stroke-width="1.5"/>
+          <text x="57" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#0056b3">Char t-3</text>
+          <rect x="10" y="90" width="95" height="36" rx="6" fill="#e8f1fa" stroke="#0056b3" stroke-width="1.5"/>
+          <text x="57" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="#0056b3">Char t-2</text>
+          <rect x="10" y="145" width="95" height="36" rx="6" fill="#e8f1fa" stroke="#0056b3" stroke-width="1.5"/>
+          <text x="57" y="167" text-anchor="middle" font-size="12" font-weight="700" fill="#0056b3">Char t-1</text>
+
+          <!-- Arrows to C -->
+          <line x1="105" y1="53" x2="152" y2="95" stroke="#495057" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <line x1="105" y1="108" x2="152" y2="108" stroke="#495057" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <line x1="105" y1="163" x2="152" y2="121" stroke="#495057" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Lookup Table C -->
+          <rect x="158" y="60" width="125" height="96" rx="8" fill="#fdf2e9" stroke="#d35400" stroke-width="2"/>
+          <text x="220" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#d35400">Shared Table C</text>
+          <text x="220" y="112" text-anchor="middle" font-size="11" fill="#495057">(27 &times; emb_dim)</text>
+          <text x="220" y="132" text-anchor="middle" font-size="11" fill="#495057">emb = C[X]</text>
+
+          <!-- Arrow to Concat/View -->
+          <line x1="283" y1="108" x2="322" y2="108" stroke="#495057" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- View / Concat -->
+          <rect x="328" y="68" width="115" height="80" rx="8" fill="#f4f6f9" stroke="#495057" stroke-width="1.5"/>
+          <text x="385" y="98" text-anchor="middle" font-size="12" font-weight="700" fill="#212529">Concat / View</text>
+          <text x="385" y="118" text-anchor="middle" font-size="11" fill="#495057">(-1, 3*emb_dim)</text>
+
+          <!-- Arrow to Hidden -->
+          <line x1="443" y1="108" x2="482" y2="108" stroke="#495057" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Hidden Layer -->
+          <rect x="488" y="55" width="135" height="106" rx="8" fill="#e8f1fa" stroke="#0056b3" stroke-width="2"/>
+          <text x="555" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#0056b3">Hidden Layer</text>
+          <text x="555" y="108" text-anchor="middle" font-size="11" fill="#212529">tanh(x @ W1 + b1)</text>
+          <text x="555" y="128" text-anchor="middle" font-size="11" fill="#495057">100 / 200 / 300 units</text>
+
+          <!-- Arrow to Output -->
+          <line x1="623" y1="108" x2="662" y2="108" stroke="#495057" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Output & Softmax -->
+          <rect x="668" y="55" width="178" height="106" rx="8" fill="#eafaf1" stroke="#27ae60" stroke-width="2"/>
+          <text x="757" y="85" text-anchor="middle" font-size="13" font-weight="700" fill="#1e8449">Output &amp; Loss</text>
+          <text x="757" y="105" text-anchor="middle" font-size="11" fill="#212529">logits = h @ W2 + b2</text>
+          <text x="757" y="124" text-anchor="middle" font-size="11" fill="#212529">(N &times; 27) &rarr; Softmax</text>
+          <text x="757" y="143" text-anchor="middle" font-size="11" font-weight="600" fill="#1e8449">F.cross_entropy(logits, Y)</text>
+        </svg>
+        <div class="diagram-caption">Character-level MLP architecture adapted from Bengio et al. (2003). All parameters (C, W1, b1, W2, b2) are trained jointly via backpropagation.</div>
+      </div>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section class="card" id="sec-dataset">
+      <h2>3. Building the Training Dataset (Context Window &amp; Rolling Block Size) <span class="ts">[00:09:03]</span></h2>
+      <ul>
+        <li><strong>Data &amp; Vocabulary Setup:</strong>
+          <ul>
+            <li>Load <code>names.txt</code> containing <strong>32,033</strong> ($\approx 32,000$) names into a list of strings (<code>words</code>).</li>
+            <li>Build character-to-integer (<code>stoi</code>) and integer-to-character (<code>itos</code>) mappings for all 26 lowercase letters (<code>a</code>–<code>z</code> mapped to 1–26) plus the special start/end token <code>'.'</code> mapped to index <strong>0</strong> (27 tokens total).</li>
+          </ul>
+        </li>
+        <li><strong>Context Length (<code>block_size</code>):</strong>
+          <ul>
+            <li>Defined as the number of previous characters used to predict the next character.</li>
+            <li>Set to <code>block_size = 3</code> to match the 3-token context in Bengio et al. (2003), though it can easily be changed to 4, 5, 10, etc.</li>
+          </ul>
+        </li>
+        <li><strong>Rolling Window Construction:</strong>
+          <ul>
+            <li>For each word, initialize a padded context of zeros: <code>context = [0] * block_size</code> (representing <code>...</code>).</li>
+            <li>Iterate over each character in <code>w + '.'</code>:
+              <ol>
+                <li>Convert the character to its integer index <code>ix = stoi[ch]</code>.</li>
+                <li>Append current <code>context</code> to <code>X</code> and target <code>ix</code> to <code>Y</code>.</li>
+                <li>Shift the rolling window: <code>context = context[1:] + [ix]</code> (crop oldest character, append new character).</li>
+              </ol>
+            </li>
+          </ul>
+        </li>
+      </ul>
+
+      <pre><code>block_size = 3 # context length: how many characters do we take to predict the next one?
+X, Y = [], []
+for w in words[:5]: # initially using first 5 words for fast prototyping
+  context = [0] * block_size
+  for ch in w + '.':
+    ix = stoi[ch]
+    X.append(context)
+    Y.append(ix)
+    context = context[1:] + [ix] # crop and append
+
+X = torch.tensor(X)
+Y = torch.tensor(Y)</code></pre>
+
+      <div class="box box-example">
+        <div class="box-title">Instructor's Worked Example: The Word "emma" (block_size = 3)</div>
+        Processing <code>"emma"</code> generates <strong>5 training examples</strong>:
+        <ul>
+          <li><code>...</code> &rarr; <code>e</code> &nbsp;(<code>[0, 0, 0]</code> &rarr; <code>5</code>)</li>
+          <li><code>..e</code> &rarr; <code>m</code> &nbsp;(<code>[0, 0, 5]</code> &rarr; <code>13</code>)</li>
+          <li><code>.em</code> &rarr; <code>m</code> &nbsp;(<code>[0, 5, 13]</code> &rarr; <code>13</code>)</li>
+          <li><code>emm</code> &rarr; <code>a</code> &nbsp;(<code>[5, 13, 13]</code> &rarr; <code>1</code>)</li>
+          <li><code>mma</code> &rarr; <code>.</code> &nbsp;(<code>[13, 13, 1]</code> &rarr; <code>0</code>)</li>
+        </ul>
+        Across the first 5 words, this yields <strong>32 examples</strong>: <code>X.shape == torch.Size([32, 3])</code> and <code>Y.shape == torch.Size([32])</code>.
+      </div>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section class="card" id="sec-lookup">
+      <h2>4. Implementing the Embedding Lookup Table ($C$) <span class="ts">[00:12:19]</span></h2>
+      <ul>
+        <li><strong>Initializing $C$:</strong> Since we only have 27 characters (compared to 17,000 words in 30D in the paper), we start by embedding them into a compact <strong>2-dimensional space</strong>:
+          <pre><code>C = torch.randn((27, 2))</code></pre>
+          Every one of the 27 characters is assigned a random 2D vector (a row in $C$).
+        </li>
+      </ul>
+
+      <h3 id="sub-onehot-equiv">Direct Indexing vs. One-Hot Encoding Equivalence</h3>
+      <ul>
+        <li>To embed a single integer index (e.g., <code>5</code>), there are two mathematically identical approaches:
+          <ol>
+            <li><strong>Direct Indexing:</strong> <code>C[5]</code> plucks out row 5 of $C$.</li>
+            <li><strong>One-Hot Vector Multiplication:</strong>
+              <pre><code>F.one_hot(torch.tensor(5), num_classes=27).float() @ C</code></pre>
+              Because the one-hot vector has zeros everywhere except a <code>1.0</code> at index 5, multiplying by $C$ masks out every row except row 5, producing the <strong>exact same vector</strong>.
+            </li>
+          </ol>
+        </li>
+        <li><strong>Conceptual Insight:</strong> The embedding lookup table can be interpreted either as indexing into a table <em>or</em> as the <strong>first linear layer of the neural network</strong> (with no bias and no nonlinearity, weight matrix $C$) fed by one-hot encoded inputs.</li>
+        <li><strong>Implementation Choice:</strong> We use <strong>direct indexing</strong> because it is dramatically faster than constructing sparse one-hot vectors and performing matrix multiplication.</li>
+      </ul>
+
+      <div class="box box-warning">
+        <div class="box-title">Common PyTorch Pitfalls Demonstrated by Instructor</div>
+        <ul>
+          <li><strong>Passing a Python <code>int</code> to <code>F.one_hot</code>:</strong> Fails because <code>F.one_hot</code> requires a <code>torch.Tensor</code> (e.g., <code>torch.tensor(5)</code>).</li>
+          <li><strong>Data Type Mismatch in Matrix Multiply:</strong> <code>F.one_hot</code> returns a <code>Long</code> (64-bit integer) tensor, while <code>C</code> is a <code>Float</code> tensor. Multiplying them throws <em>"expected scalar type Long but found Float"</em> unless you explicitly cast with <code>.float()</code>.</li>
+        </ul>
+      </div>
+
+      <h3 id="sub-multidim-index">Multi-Dimensional PyTorch Tensor Indexing</h3>
+      <ul>
+        <li>PyTorch indexing is highly flexible—you can index into $C$ using:
+          <ul>
+            <li>A Python list: <code>C[[5, 6, 7]]</code></li>
+            <li>A 1D integer tensor (including repeated indices): <code>C[torch.tensor([5, 6, 7, 7, 7])]</code></li>
+            <li>A <strong>multi-dimensional integer tensor</strong>: <code>emb = C[X]</code></li>
+          </ul>
+        </li>
+        <li>Since <code>X</code> has shape <code>(32, 3)</code>, calling <code>emb = C[X]</code> retrieves the 2D embedding for every integer simultaneously, yielding shape <strong><code>(32, 3, 2)</code></strong>.</li>
+        <li><strong>Verification:</strong> For example 13, position 2, <code>X[13, 2]</code> is integer <code>1</code>; checking <code>C[X][13, 2]</code> confirms it equals <code>C[1]</code>.</li>
+      </ul>
+    </section>
+
+    <!-- SECTION 5 -->
+    <section class="card" id="sec-hidden">
+      <h2>5. Implementing the Hidden Layer &amp; PyTorch Tensor Internals <span class="ts">[00:18:35]</span></h2>
+      <ul>
+        <li><strong>Hidden Layer Parameters:</strong>
+          <ul>
+            <li>Each example has 3 context characters $\times$ 2 embedding dimensions = <strong>6 input features</strong>.</li>
+            <li>Choose 100 hidden neurons (hyperparameter):
+              <pre><code>W1 = torch.randn((6, 100))
+b1 = torch.randn(100)</code></pre>
+            </li>
+          </ul>
+        </li>
+        <li><strong>The Shape Problem:</strong> <code>emb</code> has shape <code>(32, 3, 2)</code>, which cannot be directly matrix-multiplied by <code>W1</code> of shape <code>(6, 100)</code>. We must flatten/concatenate the last two dimensions into <code>(32, 6)</code>.</li>
+      </ul>
+
+      <h3 id="sub-concat-ways">Three Ways to Reshape/Concatenate Embeddings</h3>
+      <ol>
+        <li><strong>Manual Slicing + <code>torch.cat</code>:</strong>
+          <pre><code>torch.cat([emb[:, 0, :], emb[:, 1, :], emb[:, 2, :]], 1) # shape (32, 6)</code></pre>
+          <em>Drawback:</em> Hardcoded for <code>block_size = 3</code>; breaks if context length changes.</li>
+        <li><strong><code>torch.unbind</code> + <code>torch.cat</code>:</strong>
+          <pre><code>torch.cat(torch.unbind(emb, 1), 1) # shape (32, 6)</code></pre>
+          <em>Improvement:</em> <code>torch.unbind(emb, 1)</code> removes dimension 1 and returns a tuple of slices for any <code>block_size</code>.<br>
+          <em>Drawback:</em> Still <strong>inefficient</strong> because <code>torch.cat</code> allocates brand-new memory and copies data into a new tensor storage.</li>
+        <li><strong><code>.view()</code> (Best Practice):</strong>
+          <pre><code>emb.view(32, 6)          # hardcoded batch size
+emb.view(emb.shape[0], 6) # dynamic batch size
+emb.view(-1, 6)           # PyTorch automatically infers dimension 0</code></pre>
+          <em>Verification:</em> <code>(emb.view(32, 6) == torch.cat(torch.unbind(emb, 1), 1)).all()</code> returns <code>True</code> because the memory layout naturally stacks the 3 embeddings side-by-side in each row.</li>
+      </ol>
+
+      <h3 id="sub-torch-internals">PyTorch Internals: Storage, Strides, Offset &amp; Zero-Copy Views</h3>
+      <ul>
+        <li><strong>Underlying Storage:</strong> Every <code>torch.Tensor</code> stores its numbers in physical computer memory as a single flat <strong>1D contiguous vector</strong> (inspectable via <code>a.storage()</code>).</li>
+        <li><strong>Logical View Metadata:</strong> Calling <code>.view()</code> (e.g., viewing an 18-element vector as <code>(2, 9)</code>, <code>(9, 2)</code>, or <code>(3, 3, 2)</code>) does <strong>not</strong> copy, move, or allocate memory. It simply updates internal metadata attributes—specifically <strong><code>storage_offset</code></strong>, <strong><code>strides</code></strong>, and <strong><code>shape</code></strong>—that dictate how the 1D memory buffer is indexed as an $N$-dimensional array.</li>
+        <li><strong>Reference Mentioned:</strong> Edward Yang's <em>PyTorch Internals</em> blog post (2019) provides a deep dive into physical storage vs. logical tensor views.</li>
+      </ul>
+
+      <!-- SVG Diagram: Storage vs View -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 820 155" width="100%" height="auto" role="img" aria-label="PyTorch 1D Storage vs Logical View Diagram">
+          <!-- 1D Storage -->
+          <text x="20" y="25" font-size="12" font-weight="700" fill="#212529">Physical Memory (1D Storage — unchanged by .view()):</text>
+          <g transform="translate(20, 35)">
+            <rect x="0" y="0" width="60" height="30" fill="#e8f1fa" stroke="#0056b3"/><text x="30" y="20" text-anchor="middle" font-size="11">c0_d0</text>
+            <rect x="60" y="0" width="60" height="30" fill="#e8f1fa" stroke="#0056b3"/><text x="90" y="20" text-anchor="middle" font-size="11">c0_d1</text>
+            <rect x="120" y="0" width="60" height="30" fill="#fdf2e9" stroke="#d35400"/><text x="150" y="20" text-anchor="middle" font-size="11">c1_d0</text>
+            <rect x="180" y="0" width="60" height="30" fill="#fdf2e9" stroke="#d35400"/><text x="210" y="20" text-anchor="middle" font-size="11">c1_d1</text>
+            <rect x="240" y="0" width="60" height="30" fill="#eafaf1" stroke="#27ae60"/><text x="270" y="20" text-anchor="middle" font-size="11">c2_d0</text>
+            <rect x="300" y="0" width="60" height="30" fill="#eafaf1" stroke="#27ae60"/><text x="330" y="20" text-anchor="middle" font-size="11">c2_d1</text>
+            <rect x="360" y="0" width="90" height="30" fill="#f1f3f5" stroke="#adb5bd"/><text x="405" y="20" text-anchor="middle" font-size="11" fill="#6c757d">... next row ...</text>
+          </g>
+          <!-- Logical Views -->
+          <rect x="20" y="88" width="350" height="52" rx="6" fill="#ffffff" stroke="#0056b3" stroke-width="1.5"/>
+          <text x="195" y="109" text-anchor="middle" font-size="12" font-weight="700" fill="#0056b3">Original View: shape = (32, 3, 2)</text>
+          <text x="195" y="128" text-anchor="middle" font-size="11" fill="#495057">32 examples &times; 3 characters &times; 2 dims</text>
+
+          <rect x="430" y="88" width="365" height="52" rx="6" fill="#ffffff" stroke="#27ae60" stroke-width="1.5"/>
+          <text x="612" y="109" text-anchor="middle" font-size="12" font-weight="700" fill="#1e8449">After .view(-1, 6): shape = (32, 6)</text>
+          <text x="612" y="128" text-anchor="middle" font-size="11" fill="#495057">Zero memory copied — only strides &amp; shape updated</text>
+        </svg>
+        <div class="diagram-caption">Calling <code>emb.view(-1, 6)</code> reinterprets the exact same 1D storage without allocating new memory.</div>
+      </div>
+
+      <h3 id="sub-broadcasting">Nonlinearity ($\tanh$) &amp; Broadcasting Verification</h3>
+      <pre><code>h = torch.tanh(emb.view(-1, 6) @ W1 + b1) # shape: (32, 100), values in (-1, 1)</code></pre>
+      <ul>
+        <li><strong>Always Verify Broadcasting:</strong>
+          <ul>
+            <li><code>emb.view(-1, 6) @ W1</code> has shape <code>(32, 100)</code>.</li>
+            <li><code>b1</code> has shape <code>(100,)</code>.</li>
+            <li>Broadcasting aligns dimensions on the right:
+              <pre><code>32, 100
+ 1, 100  &lt;-- fake leading dimension inserted, copied vertically across all 32 rows</code></pre>
+            </li>
+            <li>Result: The exact same 100-element bias vector is added element-wise to every row (example), which is the intended behavior.</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 6 -->
+    <section class="card" id="sec-output-loss">
+      <h2>6. Output Layer &amp; Negative Log-Likelihood (NLL) Loss <span class="ts">[00:29:15]</span></h2>
+      <ul>
+        <li><strong>Output Layer:</strong> Maps the 100 hidden activations to 27 output logits (one per possible next character):
+          <pre><code>W2 = torch.randn((100, 27))
+b2 = torch.randn(27)
+logits = h @ W2 + b2 # shape: (32, 27)</code></pre>
+        </li>
+        <li><strong>Manual Softmax &amp; Negative Log-Likelihood:</strong>
+          <pre><code>counts = logits.exp()
+prob = counts / counts.sum(1, keepdims=True) # each row sums to 1.0
+loss = -prob[torch.arange(32), Y].log().mean()</code></pre>
+          <ul>
+            <li><code>torch.arange(32)</code> generates row indices <code>0..31</code>, and <code>Y</code> specifies the ground-truth column index for each example.</li>
+            <li><code>prob[torch.arange(32), Y]</code> extracts the probability the untrained network assigns to the actual next character (initially very poor—many near <code>0.0001</code>—resulting in a high initial loss of around <strong>17.76</strong>).</li>
+            <li>Ideally, all target probabilities should approach <code>1.0</code>, driving the negative log-likelihood loss down.</li>
+          </ul>
+        </li>
+        <li><strong>Clean Network Summary &amp; Parameter Count:</strong>
+          <ul>
+            <li>Using a fixed <code>g = torch.Generator().manual_seed(2147483647)</code> for reproducibility.</li>
+            <li>Grouping all trainable tensors: <code>parameters = [C, W1, b1, W2, b2]</code>.</li>
+            <li>Total parameter count: <code>sum(p.nelement() for p in parameters)</code> = $54 + 600 + 100 + 2700 + 27 = \mathbf{3,481}$ parameters.</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 7 -->
+    <section class="card" id="sec-cross-entropy">
+      <h2>7. Why Use <code>F.cross_entropy</code> Instead of Manual Loss <span class="ts">[00:32:49]</span></h2>
+      <ul>
+        <li>Replacing the 3 manual lines (<code>exp</code>, normalize, negative log mean) with PyTorch's built-in classification loss:
+          <pre><code>loss = F.cross_entropy(logits, Y)</code></pre>
+          produces the <strong>exact same numerical result</strong>, and should always be preferred in practice for <strong>three critical reasons</strong>:
+        </li>
+      </ul>
+      <ol>
+        <li><strong>Forward Pass Efficiency (Fused Kernels):</strong>
+          <ul>
+            <li>Manual computation allocates multiple intermediate tensors in memory (<code>counts</code>, <code>counts.sum</code>, <code>prob</code>).</li>
+            <li><code>F.cross_entropy</code> groups these operations into <strong>fused kernels</strong>, avoiding intermediate memory allocations.</li>
+          </ul>
+        </li>
+        <li><strong>Backward Pass Efficiency (Analytical Simplification):</strong>
+          <ul>
+            <li>Not only does the backward pass benefit from fused kernels, the derivative of the combined softmax + cross-entropy expression simplifies dramatically mathematically—just like how in <em>micrograd</em> the backward pass of $\tanh(x)$ simplified directly to $1 - t^2$ instead of backpropagating through every individual exponentiation, multiplication, and division.</li>
+          </ul>
+        </li>
+        <li><strong>Numerical Stability (Preventing <code>inf</code> and <code>nan</code>):</strong>
+          <ul>
+            <li><strong>The Overflow Problem:</strong> During training, logits can take extreme values.
+              <ul>
+                <li>Very negative logits (e.g., <code>-100</code>): $e^{-100} \approx 0$, which is numerically safe.</li>
+                <li>Very positive logits (e.g., <code>+100</code>): $e^{100}$ overflows floating-point dynamic range to <code>inf</code>, making <code>inf / inf = nan</code>.</li>
+              </ul>
+            </li>
+            <li><strong>The Shift-Invariance Trick:</strong> Adding or subtracting any constant $c$ to all logits does not change Softmax probabilities:
+              <div class="box-formula">
+                $$\text{Softmax}(z_i) = \frac{e^{z_i}}{\sum_j e^{z_j}} = \frac{e^{z_i - M}}{\sum_j e^{z_j - M}}, \quad \text{where } M = \max_k(z_k)$$
+              </div>
+            </li>
+            <li>Internally, PyTorch computes the maximum logit $M$ and subtracts it from all logits. The largest logit becomes $0$ ($e^0 = 1$) and all other logits become $\le 0$, completely eliminating exponential overflow.</li>
+          </ul>
+        </li>
+      </ol>
+      <div class="box box-takeaway">
+        <div class="box-title">Key Takeaway</div>
+        Never roll your own Softmax + NLL in production. <code>F.cross_entropy(logits, Y)</code> gives you a faster forward pass, a simpler/faster backward pass, and guaranteed numerical stability via max-logit subtraction.
+      </div>
+    </section>
+
+    <!-- SECTION 8 -->
+    <section class="card" id="sec-training-loop">
+      <h2>8. Setting Up the Training Loop &amp; Overfitting a Single Batch <span class="ts">[00:37:56]</span></h2>
+      <ul>
+        <li><strong>Enabling Gradients:</strong> Before optimization, every parameter tensor must track gradients:
+          <pre><code>for p in parameters:
+  p.requires_grad = True</code></pre>
+        </li>
+        <li><strong>Standard PyTorch Optimization Loop:</strong>
+          <pre><code>for _ in range(1000):
+  # 1. Forward pass
+  emb = C[X] # (32, 3, 2)
+  h = torch.tanh(emb.view(-1, 6) @ W1 + b1) # (32, 100)
+  logits = h @ W2 + b2 # (32, 27)
+  loss = F.cross_entropy(logits, Y)
+
+  # 2. Backward pass
+  for p in parameters:
+    p.grad = None # reset gradients to zero
+  loss.backward()
+
+  # 3. Parameter update
+  for p in parameters:
+    p.data += -0.1 * p.grad</code></pre>
+        </li>
+        <li><strong>Overfitting a Single Batch (Sanity Check):</strong>
+          <ul>
+            <li>On the 32 examples from the first 5 words, the loss rapidly drops from ~17.76 down to ~0.25.</li>
+            <li>This happens easily because we have <strong>3,481 parameters</strong> fitting only <strong>32 examples</strong>—a classic debugging sanity check confirming our network and gradients work.</li>
+          </ul>
+        </li>
+        <li><strong>Why the Loss Cannot Reach Exactly 0.0:</strong>
+          <ul>
+            <li>Inspecting <code>logits.max(1)</code> (which returns both max values and predicted class indices) vs. <code>Y</code> reveals that unique contexts are predicted perfectly, but the context <code>...</code> appears at the start of all 5 words with <em>different</em> target letters (<code>e</code>, <code>o</code>, <code>i</code>, <code>s</code>, <code>a</code>).</li>
+            <li>Because one identical input maps to multiple valid outputs, no deterministic function can assign probability 1.0 to all of them simultaneously, creating an irreducible loss floor.</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 9 -->
+    <section class="card" id="sec-minibatch">
+      <h2>9. Full Dataset &amp; Mini-Batch Gradient Descent <span class="ts">[00:41:24]</span></h2>
+      <ul>
+        <li><strong>Scaling to All 32,033 Words:</strong> Removing the <code>[:5]</code> slice expands the dataset from 32 examples to <strong>228,146 examples</strong> ($\approx 228,000$).</li>
+        <li><strong>Bottleneck of Full-Batch Gradient Descent:</strong> Running forward and backward passes over all 228,146 examples per update step is noticeably slow.</li>
+        <li><strong>Mini-Batching Solution:</strong>
+          <ul>
+            <li>In each iteration, randomly sample a small batch of indices (e.g., <code>batch_size = 32</code>):
+              <pre><code>ix = torch.randint(0, X.shape[0], (32,))
+emb = C[X[ix]] # (32, 3, 2)
+...
+loss = F.cross_entropy(logits, Y[ix])</code></pre>
+            </li>
+            <li>Each step becomes nearly instantaneous, allowing thousands of updates in seconds.</li>
+          </ul>
+        </li>
+        <li><strong>Exact vs. Approximate Gradient Trade-Off:</strong>
+          <ul>
+            <li>Because a mini-batch of 32 is only a small sample, the estimated gradient direction is <strong>noisier and less reliable</strong> than the exact full-dataset gradient.</li>
+            <li>However, in practice it is <strong>much better to take many fast steps with an approximate gradient</strong> than to take very few slow steps with an exact gradient.</li>
+          </ul>
+        </li>
+        <li><strong>Evaluation Note:</strong> The loss printed inside the loop reflects only the current 32-example mini-batch. To measure true progress, periodically evaluate the loss on the <strong>entire dataset</strong> (<code>X</code>, <code>Y</code>).</li>
+      </ul>
+    </section>
+
+    <!-- SECTION 10 -->
+    <section class="card" id="sec-lr-tuning">
+      <h2>10. Learning Rate Range Test &amp; Learning Rate Decay <span class="ts">[00:45:21]</span></h2>
+      <ul>
+        <li><strong>The Problem:</strong> Previously, we guessed <code>lr = 0.1</code>. How do we systematically find a good learning rate?</li>
+        <li><strong>Step 1 — Bracket the Search Range:</strong>
+          <ul>
+            <li>Test very small LR (e.g., <code>0.001</code>): loss barely decreases (too low).</li>
+            <li>Test large LRs: at <code>1.0</code>, loss decreases but oscillates unstably; at <code>10.0</code>, optimization explodes.</li>
+            <li>Conclusion: The optimal learning rate lies between $10^{-3}$ (<code>0.001</code>) and $10^0$ (<code>1.0</code>).</li>
+          </ul>
+        </li>
+        <li><strong>Step 2 — Exponentially Spaced LR Sweep (1,000 Steps):</strong>
+          <ul>
+            <li>Stepping linearly between <code>0.001</code> and <code>1.0</code> spends too few steps near small values. Instead, step linearly in the <strong>exponent</strong>:
+              <pre><code>lre = torch.linspace(-3, 0, 1000)
+lrs = 10**lre # exponentially spaced from 0.001 to 1.0</code></pre>
+            </li>
+            <li>Reset parameters, run 1,000 mini-batch steps using <code>lr = lrs[i]</code>, and record <code>lri.append(lre[i])</code> and <code>lossi.append(loss.item())</code>.</li>
+            <li>Plot <code>plt.plot(lri, lossi)</code> (exponent on x-axis, loss on y-axis).</li>
+          </ul>
+        </li>
+        <li><strong>Step 3 — Interpreting the Curve:</strong>
+          <ul>
+            <li>Far left (exponent $-3$): flat, learning too slow.</li>
+            <li>Middle valley (around exponent <strong>$-1$</strong>): lowest, most stable descent &rarr; $10^{-1} = \mathbf{0.1}$ is confirmed as a strong initial learning rate.</li>
+            <li>Far right (approaching $0$, i.e., LR = $1.0$): loss becomes noisy and explodes.</li>
+          </ul>
+        </li>
+        <li><strong>Step 4 — Training &amp; Learning Rate Decay:</strong>
+          <ul>
+            <li>Train for tens of thousands of steps at <code>lr = 0.1</code>. Loss drops below the Part 1 bigram baseline of <strong>2.45</strong>.</li>
+            <li>Once loss begins to plateau in late training, apply <strong>learning rate decay</strong>—reducing LR by a factor of 10 (to <code>0.01</code>) for additional steps to settle cleanly into a lower minimum (~<strong>2.3</strong>).</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 11 -->
+    <section class="card" id="sec-splits">
+      <h2>11. Train / Dev / Test Splits &amp; Underfitting vs. Overfitting <span class="ts">[00:53:18]</span></h2>
+      <ul>
+        <li><strong>Why Training Loss Alone Is Misleading:</strong>
+          <ul>
+            <li>As model capacity (number of neurons/parameters) grows into tens of thousands or millions, the network can achieve a near-zero training loss simply by <strong>memorizing the training set verbatim</strong>.</li>
+            <li>Sampling from an overfit model reproduces existing training names instead of generating novel ones, and loss on unseen names will be very high.</li>
+          </ul>
+        </li>
+        <li><strong>The Industry-Standard 3-Way Data Split:</strong>
+          <div class="split-bar" role="img" aria-label="80% Train, 10% Dev, 10% Test split">
+            <div class="split-train">Train Split (80%)</div>
+            <div class="split-dev">Dev (10%)</div>
+            <div class="split-test">Test (10%)</div>
+          </div>
+          <ul>
+            <li><strong>Training Split (~80%):</strong> Used strictly to optimize model <strong>parameters</strong> (weights, biases, embeddings) via gradient descent.</li>
+            <li><strong>Dev / Validation Split (~10%):</strong> Used to tune <strong>hyperparameters</strong> (hidden layer size, embedding size, regularization strength, learning rate, etc.) by comparing experiments.</li>
+            <li><strong>Test Split (~10%):</strong> Used to evaluate final model performance <strong>very sparingly</strong> (ideally once at the end of a project). Evaluating on the test set repeatedly leaks information into your design decisions, effectively causing you to overfit to the test set.</li>
+          </ul>
+        </li>
+        <li><strong>Implementing the Split:</strong>
+          <pre><code>def build_dataset(words):
+  block_size = 3
+  X, Y = [], []
+  for w in words:
+    context = [0] * block_size
+    for ch in w + '.':
+      ix = stoi[ch]
+      X.append(context)
+      Y.append(ix)
+      context = context[1:] + [ix]
+  return torch.tensor(X), torch.tensor(Y)
+
+import random
+random.seed(42)
+random.shuffle(words)
+n1 = int(0.8 * len(words)) # ~25,626 words
+n2 = int(0.9 * len(words)) # ~28,829 words
+
+Xtr,  Ytr  = build_dataset(words[:n1])   # 80% train
+Xdev, Ydev = build_dataset(words[n1:n2]) # 10% dev
+Xte,  Yte  = build_dataset(words[n2:])   # 10% test</code></pre>
+        </li>
+        <li><strong>Diagnosing Underfitting:</strong>
+          <ul>
+            <li>Training our 3,481-parameter model strictly on <code>(Xtr, Ytr)</code> yields <code>train_loss</code> $\approx$ <strong>2.3</strong> and <code>dev_loss</code> $\approx$ <strong>2.3</strong>.</li>
+            <li>Because training loss and dev loss are roughly equal, the model is <strong>not overfitting</strong>; rather, it is <strong>underfitting</strong>—the network is too small/weak to capture all patterns in the data, so scaling up model capacity should improve performance.</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 12 -->
+    <section class="card" id="sec-scaling">
+      <h2>12. Scaling Up, Visualizing 2D Embeddings &amp; Removing Bottlenecks <span class="ts">[01:00:48]</span></h2>
+      <ul>
+        <li><strong>Experiment 1 — Larger Hidden Layer (100 &rarr; 300 Neurons):</strong>
+          <ul>
+            <li>Updated shapes: <code>W1</code> is <code>(6, 300)</code>, <code>b1</code> is <code>(300,)</code>, <code>W2</code> is <code>(300, 27)</code> &rarr; total parameters jump from ~3,481 to <strong>~10,281</strong>.</li>
+            <li>Plotting <code>stepi</code> vs. <code>lossi</code> shows a <strong>thick, noisy band</strong> caused by the small mini-batch size (32) creating variance in batch loss. (Increasing batch size would reduce gradient noise/thrashing.)</li>
+            <li>After training and decaying LR, both train and dev loss reach <strong>~2.23–2.24</strong> and plateau.</li>
+            <li><strong>Hypothesis:</strong> Even with 300 hidden neurons, cramming 27 characters into a <strong>2-dimensional embedding space</strong> may now be the primary bottleneck.</li>
+          </ul>
+        </li>
+        <li><strong>Visualizing the Learned 2D Character Embeddings:</strong>
+          <ul>
+            <li>Before expanding embeddings beyond 2D (where direct 2D scatter plotting is no longer possible), we plot <code>C[:, 0]</code> vs. <code>C[:, 1]</code> with character text labels:
+              <pre><code>plt.figure(figsize=(8, 8))
+plt.scatter(C[:, 0].data, C[:, 1].data, s=200)
+for i in range(C.shape[0]):
+  plt.text(C[i, 0].item(), C[i, 1].item(), itos[i],
+           ha="center", va="center", color="white")
+plt.grid('minor')</code></pre>
+            </li>
+            <li><strong>Key Observations from the Plot:</strong>
+              <ul>
+                <li><strong>Vowels (<code>a, e, i, o, u</code>) cluster tightly together</strong>—the network discovered on its own that vowels play interchangeable roles in names.</li>
+                <li><strong>Special / rare characters stand apart:</strong> <code>q</code> and the boundary token <code>'.'</code> are placed far away from typical letters, reflecting their unique distributional behavior.</li>
+                <li>This confirms the embeddings learned meaningful linguistic structure rather than staying random.</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+        <li><strong>Experiment 2 — Larger Embeddings (2D &rarr; 10D) &amp; 200 Hidden Neurons:</strong>
+          <ul>
+            <li>Architecture: <code>C</code> is <code>(27, 10)</code>; concatenated input is $3 \times 10 = 30$; <code>W1</code> is <code>(30, 200)</code>; <code>W2</code> is <code>(200, 27)</code> &rarr; <strong>11,897 parameters</strong>.</li>
+            <li>Note: Update <code>emb.view(-1, 6)</code> to <code>emb.view(-1, 30)</code> (and avoid hardcoding magic numbers in production code).</li>
+            <li><strong>Plotting Tip — Log Loss:</strong> Logging <code>loss.log10().item()</code> instead of raw <code>loss.item()</code> squashes the steep "hockey stick" shape of raw loss curves, making late-stage improvements easier to inspect.</li>
+            <li><strong>Final Training Run (200,000 Steps):</strong>
+              <ul>
+                <li>First 100,000 steps at <code>lr = 0.1</code>; next 100,000 steps at <code>lr = 0.01</code>.</li>
+                <li>Achieves train loss <strong>~2.12–2.16</strong> and best dev/validation loss of <strong>~2.17</strong>.</li>
+                <li>Train loss and dev loss begin to slowly diverge, indicating the model is finally gaining enough capacity to approach the overfitting boundary.</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SECTION 13 -->
+    <section class="card" id="sec-sampling">
+      <h2>13. Hyperparameter Knobs, Sampling from the Model &amp; Exercises <span class="ts">[01:12:07]</span></h2>
+      <ul>
+        <li><strong>Hyperparameter Knobs to Beat Validation Loss 2.17:</strong>
+          <ul>
+            <li>Number of neurons in the hidden layer (<code>W1</code>, <code>b1</code>).</li>
+            <li>Dimensionality of the character embedding table (<code>C</code>).</li>
+            <li>Context length (<code>block_size</code> &gt; 3 characters).</li>
+            <li>Optimization settings: total training steps, learning rate value, learning rate decay schedule, and mini-batch size.</li>
+            <li>Architectural ideas from Bengio et al. (2003) (e.g., direct input-to-output connections, weight decay/regularization).</li>
+          </ul>
+        </li>
+        <li><strong>Sampling New Names from the Trained Model:</strong>
+          <pre><code>g = torch.Generator().manual_seed(2147483647 + 10)
+
+for _ in range(20):
+  out = []
+  context = [0] * block_size # initialize with all '...'
+  while True:
+    emb = C[torch.tensor([context])] # (1, block_size, d) — batch size 1
+    h = torch.tanh(emb.view(1, -1) @ W1 + b1)
+    logits = h @ W2 + b2
+    probs = F.softmax(logits, dim=1) # numerically safe softmax
+    ix = torch.multinomial(probs, num_samples=1, generator=g).item()
+    context = context[1:] + [ix]
+    out.append(ix)
+    if ix == 0:
+      break
+  print(''.join(itos[i] for i in out))</code></pre>
+          <ul>
+            <li><code>torch.tensor([context])</code> adds a leading batch dimension of size 1 so the forward pass works seamlessly.</li>
+            <li><code>F.softmax(logits, dim=1)</code> safely exponentiates and normalizes logits without overflow.</li>
+            <li><code>torch.multinomial</code> samples the next character index according to <code>probs</code>.</li>
+            <li><strong>Result:</strong> Generated samples (e.g., <em>ham</em>, <em>joes</em>, etc.) sound significantly more name-like than Part 1's bigram model, though further room for improvement remains.</li>
+          </ul>
+        </li>
+        <li><strong>Accessibility Bonus:</strong> A ready-to-run Google Colab notebook link is provided in the video description so students can run and experiment in-browser without installing Jupyter or PyTorch locally.</li>
+      </ul>
+
+      <div class="box box-example">
+        <div class="box-title">Official Exercises from the Lecture Description</div>
+        <ol>
+          <li><strong>E01:</strong> Tune the hyperparameters of the training to beat Andrej's best validation loss of <strong>2.17 / 2.2</strong>.</li>
+          <li><strong>E02:</strong> Initialization was not carefully tuned in this video. (1) What loss would you get if predicted probabilities at initialization were perfectly uniform? What loss did we actually achieve (~17–27)? (2) Can you tune initialization to get a starting loss much closer to the uniform loss?</li>
+          <li><strong>E03:</strong> Read the Bengio et al. (2003) paper, implement and test an idea from the paper, and evaluate whether it improved validation loss.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- E. IMPORTANT COMPARISONS AND DISTINCTIONS -->
+    <section class="card" id="sec-comparisons">
+      <h2>14. Important Comparisons &amp; Distinctions</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Comparison</th>
+              <th>Approach A</th>
+              <th>Approach B</th>
+              <th>Key Trade-Off / When to Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Bigram Count Table vs. MLP Language Model</strong></td>
+              <td>Discrete lookup table of size $27^k$; exact counts normalized to probabilities.</td>
+              <td>Continuous embeddings ($C$) + hidden $\tanh$ layer + output linear layer.</td>
+              <td>Bigram fails for $k \ge 3$ due to exponential blowup &amp; sparsity. MLP scales smoothly and generalizes to unseen contexts via shared embeddings.</td>
+            </tr>
+            <tr>
+              <td><strong>Direct Indexing (<code>C[X]</code>) vs. One-Hot Matmul</strong></td>
+              <td><code>C[X]</code> directly fetches rows from $C$.</td>
+              <td><code>F.one_hot(X).float() @ C</code> multiplies sparse one-hot vectors by $C$.</td>
+              <td>Mathematically identical (interpreting $C$ as a linear first layer), but direct indexing is vastly faster and uses less memory.</td>
+            </tr>
+            <tr>
+              <td><strong><code>torch.cat(unbind)</code> vs. <code>.view(-1, D)</code></strong></td>
+              <td><code>torch.cat</code> allocates new storage and copies tensor elements.</td>
+              <td><code>.view()</code> mutates only shape/stride/offset metadata on existing 1D storage.</td>
+              <td>Always prefer <code>.view()</code> when memory layout allows—it is zero-copy and significantly faster.</td>
+            </tr>
+            <tr>
+              <td><strong>Manual Softmax+NLL vs. <code>F.cross_entropy</code></strong></td>
+              <td>Creates intermediate tensors; overflows to <code>nan</code> on large positive logits.</td>
+              <td>Fused forward/backward kernels + internal $\max$-logit subtraction.</td>
+              <td>Always use <code>F.cross_entropy</code> in practice for speed, memory efficiency, and numerical stability.</td>
+            </tr>
+            <tr>
+              <td><strong>Full-Batch vs. Mini-Batch GD</strong></td>
+              <td>Computes exact gradient over all 228k examples; very slow per step.</td>
+              <td>Computes noisy approximate gradient over 32 examples; instant per step.</td>
+              <td>Many fast approximate steps converge far faster in wall-clock time than few slow exact steps.</td>
+            </tr>
+            <tr>
+              <td><strong>Underfitting vs. Overfitting</strong></td>
+              <td><code>train_loss</code> $\approx$ <code>dev_loss</code> (both relatively high).</td>
+              <td><code>train_loss</code> $\ll$ <code>dev_loss</code> (model memorizes training data).</td>
+              <td>Underfitting &rarr; increase model capacity (neurons, emb dim, context). Overfitting &rarr; add regularization, more data, or reduce capacity.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- F. PRACTICE AND INTERVIEW QUESTIONS -->
+    <section class="card" id="sec-questions">
+      <h2>15. Practice &amp; Interview Questions</h2>
+
+      <div class="qa-item">
+        <div class="qa-q">Q1 (Conceptual): Why does a count-based n-gram language model break down as we increase context length, and how do neural embeddings solve this?</div>
+        <p class="qa-a"><strong>Answer:</strong> With a vocabulary of size $V$ (e.g., 27 characters), the number of possible contexts of length $k$ grows exponentially as $V^k$ ($27^3 = 19,683$). Most combinations occur rarely or never in training data, yielding poor probability estimates. Neural embeddings map discrete tokens into a low-dimensional continuous space where tokens used in similar contexts (e.g., vowels <code>a, e, i, o, u</code> or words <em>"a"</em> and <em>"the"</em>) cluster together, allowing the MLP to transfer knowledge and generalize to unseen contexts.</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">Q2 (PyTorch Internals): Why is <code>emb.view(-1, 6)</code> much more efficient than <code>torch.cat(torch.unbind(emb, 1), 1)</code>?</div>
+        <p class="qa-a"><strong>Answer:</strong> Every PyTorch tensor stores its data as a flat 1D vector in memory (<code>storage</code>). Calling <code>.view()</code> is a zero-copy operation that only changes lightweight metadata (<code>shape</code>, <code>strides</code>, <code>storage_offset</code>). By contrast, <code>torch.cat</code> cannot concatenate tensors via metadata alone—it must allocate a brand-new tensor storage and copy all elements into it.</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">Q3 (Numerical Stability / Interview): What happens if you compute naive Softmax on logits containing <code>100</code>, and how does <code>F.cross_entropy</code> prevent this?</div>
+        <p class="qa-a"><strong>Answer:</strong> Naive Softmax computes $e^{100}$, which overflows floating-point range to <code>inf</code>, leading to <code>inf / inf = nan</code>. Because Softmax is invariant to adding/subtracting a constant across all logits, <code>F.cross_entropy</code> internally subtracts $\max(\text{logits})$ from every logit before exponentiating. The maximum value becomes $0$ ($e^0 = 1$) and all other values are $\le 0$, guaranteeing no overflow.</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">Q4 (Optimization): Why couldn't our 3,481-parameter MLP achieve a loss of exactly 0.0 when overfitting just 32 examples?</div>
+        <p class="qa-a"><strong>Answer:</strong> Because the 32 examples come from 5 different names that all begin with the identical padded context <code>...</code>, yet each requires a different next letter (<code>e</code>, <code>o</code>, <code>i</code>, <code>s</code>, <code>a</code>). A deterministic model cannot output probability 1.0 for five mutually exclusive classes given the exact same input, creating a non-zero irreducible loss floor.</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">Q5 (ML Engineering): Explain the exact roles of Train, Dev (Validation), and Test splits. Why must the Test split be evaluated sparingly?</div>
+        <p class="qa-a"><strong>Answer:</strong> The <strong>Train split (80%)</strong> optimizes model parameters via backpropagation; the <strong>Dev split (10%)</strong> is used to compare and select hyperparameters; the <strong>Test split (10%)</strong> measures final unbiased generalization. Every time you inspect test loss and adjust your model based on it, you leak test information into your decisions and begin overfitting to the test set.</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">Q6 (Problem-Solving / Diagnostic): You scale your hidden layer from 100 to 300 neurons, yet train loss (2.23) and dev loss (2.24) remain nearly equal and plateau. What does this tell you, and what should you try next?</div>
+        <p class="qa-a"><strong>Answer:</strong> Because <code>train_loss</code> $\approx$ <code>dev_loss</code>, the model is still <strong>underfitting</strong> rather than overfitting. Since tripling the hidden layer yielded minimal gain, another component is acting as a bottleneck—in this lecture, cramming 27 characters into a 2D embedding space. Increasing the embedding dimensionality (e.g., 2D &rarr; 10D) resolves the bottleneck and lowers loss to ~2.17.</p>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q">Q7 <span class="badge-orange">Supplementary Question</span> (Related to Exercise E02): What is the expected negative log-likelihood loss at initialization if a 27-character model assigns uniform probability $1/27$ to every character?</div>
+        <p class="qa-a"><strong>Answer:</strong> For a uniform distribution over 27 classes, every target character has probability $p = \frac{1}{27}$. The negative log-likelihood is $-\ln\left(\frac{1}{27}\right) = \ln(27) \approx \mathbf{3.2958}$. Seeing an initial loss of ~17–27 in the lecture indicates that random standard-normal weights produced overly confident, wrong logits at initialization (a topic explored deeply in Part 3).</p>
+      </div>
+    </section>
+
+    <!-- G. QUICK REVISION AND CHEAT SHEET -->
+    <section class="card" id="sec-cheatsheet">
+      <h2>16. Quick Revision &amp; Cheat Sheet</h2>
+      <div class="cheat-grid">
+        <div class="cheat-card">
+          <h4>MLP Forward Pass (Shapes)</h4>
+          <ul>
+            <li><code>X</code>: <code>(B, block_size)</code> integers</li>
+            <li><code>C</code>: <code>(27, emb_dim)</code> lookup table</li>
+            <li><code>emb = C[X]</code>: <code>(B, block_size, emb_dim)</code></li>
+            <li><code>h = tanh(emb.view(-1, block_size*emb_dim) @ W1 + b1)</code>: <code>(B, H)</code></li>
+            <li><code>logits = h @ W2 + b2</code>: <code>(B, 27)</code></li>
+            <li><code>loss = F.cross_entropy(logits, Y)</code>: scalar</li>
+          </ul>
+        </div>
+        <div class="cheat-card">
+          <h4>Core Formulas &amp; Rules</h4>
+          <ul>
+            <li><strong>Context Blowup:</strong> $|V|^k$ rows for context length $k$</li>
+            <li><strong>Stable Softmax:</strong> $\frac{e^{z_i - \max(z)}}{\sum_j e^{z_j - \max(z)}}$</li>
+            <li><strong>LR Sweep:</strong> <code>lrs = 10**torch.linspace(-3, 0, 1000)</code></li>
+            <li><strong>Data Split:</strong> 80% Train / 10% Dev / 10% Test</li>
+            <li><strong>Underfit Signal:</strong> <code>train_loss</code> $\approx$ <code>dev_loss</code></li>
+          </ul>
+        </div>
+        <div class="cheat-card">
+          <h4>Training Loop Essentials</h4>
+          <ul>
+            <li>Enable grads: <code>p.requires_grad = True</code></li>
+            <li>Sample mini-batch: <code>ix = torch.randint(0, Xtr.shape[0], (32,))</code></li>
+            <li>Zero grads: <code>p.grad = None</code></li>
+            <li>Backprop: <code>loss.backward()</code></li>
+            <li>Update: <code>p.data += -lr * p.grad</code></li>
+            <li>Decay LR by $10\times$ late in training</li>
+          </ul>
+        </div>
+        <div class="cheat-card">
+          <h4>Performance &amp; Loss Milestones</h4>
+          <ul>
+            <li><strong>Part 1 Bigram Baseline:</strong> <code>2.45</code></li>
+            <li><strong>MLP (2D emb, 100 hidden):</strong> <code>~2.30</code></li>
+            <li><strong>MLP (2D emb, 300 hidden):</strong> <code>~2.23–2.24</code></li>
+            <li><strong>MLP (10D emb, 200 hidden, 200k steps):</strong> <code>~2.17</code> dev loss</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- H. COVERAGE CHECKLIST -->
+    <section class="card" id="sec-checklist">
+      <h2>17. Coverage Checklist <span class="badge-green">Revision Tracker</span></h2>
+      <ul class="checklist">
+        <li><input type="checkbox" id="chk1"><label for="chk1">Exponential context explosion in count-based models ($27^k$)</label></li>
+        <li><input type="checkbox" id="chk2"><label for="chk2">Bengio et al. (2003) architecture &amp; embedding generalization</label></li>
+        <li><input type="checkbox" id="chk3"><label for="chk3">Rolling window dataset construction (<code>block_size</code>)</label></li>
+        <li><input type="checkbox" id="chk4"><label for="chk4">Lookup table $C$: direct indexing vs. one-hot equivalence</label></li>
+        <li><input type="checkbox" id="chk5"><label for="chk5">Multi-dimensional PyTorch indexing (<code>C[X]</code>)</label></li>
+        <li><input type="checkbox" id="chk6"><label for="chk6">PyTorch tensor internals: 1D storage, strides, zero-copy <code>.view()</code></label></li>
+        <li><input type="checkbox" id="chk7"><label for="chk7">Hidden layer $\tanh$ &amp; broadcasting shape verification</label></li>
+        <li><input type="checkbox" id="chk8"><label for="chk8">3 reasons to use <code>F.cross_entropy</code> (forward, backward, stability)</label></li>
+        <li><input type="checkbox" id="chk9"><label for="chk9">Overfitting a single batch &amp; irreducible loss floor</label></li>
+        <li><input type="checkbox" id="chk10"><label for="chk10">Mini-batch gradient descent speed vs. gradient noise</label></li>
+        <li><input type="checkbox" id="chk11"><label for="chk11">Exponential LR range test &amp; late-stage LR decay</label></li>
+        <li><input type="checkbox" id="chk12"><label for="chk12">Train / Dev / Test splits &amp; underfitting vs. overfitting</label></li>
+        <li><input type="checkbox" id="chk13"><label for="chk13">Visualizing 2D character embeddings &amp; scaling to 10D</label></li>
+        <li><input type="checkbox" id="chk14"><label for="chk14">Autoregressive sampling loop with <code>F.softmax</code> &amp; <code>multinomial</code></label></li>
+      </ul>
+    </section>
+
+  </div>
+</body>
+</html>
